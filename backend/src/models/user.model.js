@@ -385,6 +385,151 @@ async function getConferenceRole(userId, conferenceId) {
   return rezultat.rows[0] || null;
 }
 
+// Dohvaća podatke profila korisnika i njegova područja ekspertize
+async function findProfileById(userId) {
+  // Dohvaćanje osnovnih podataka korisnika
+  const rezultat = await db.query(
+    `
+      SELECT
+        user_id,
+        ime,
+        prezime,
+        ustanova,
+        orcid
+      FROM users
+      WHERE user_id = $1
+    `,
+    [userId],
+  );
+
+  const profil = rezultat.rows[0];
+
+  // Ako korisnik ne postoji, vraća null
+  if (!profil) {
+    return null;
+  }
+
+  // Dohvaćanje ključnih riječi ekspertize korisnika
+  const ekspertiza = await db.query(
+    `
+      SELECT e.naziv
+      FROM expertise e
+      JOIN user_expertise ue
+        ON e.expertise_id = ue.expertise_id
+      WHERE ue.user_id = $1
+      ORDER BY e.naziv
+    `,
+    [userId],
+  );
+
+  // Ključne riječi dodajemo u objekt profila
+  profil.kljucneRijeci = ekspertiza.rows.map((red) => red.naziv);
+
+  return profil;
+}
+
+// Ažurira osnovne podatke profila i područja ekspertize
+async function updateProfile(userId, podatci) {
+  // Otvaranje klijenta kako bi se sve promjene izvršile unutar jedne transakcije
+  const client = await db.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    // Ažuriranje osnovnih podataka korisnika
+    const rezultat = await client.query(
+      `
+        UPDATE users
+        SET
+          ime = $1,
+          prezime = $2,
+          ustanova = $3
+        WHERE user_id = $4
+        RETURNING user_id
+      `,
+      [podatci.ime, podatci.prezime, podatci.ustanova, userId],
+    );
+
+    // Provjera postoji li korisnik
+    if (rezultat.rowCount === 0) {
+      throw new Error("Korisnik ne postoji.");
+    }
+
+    // Brišu se dosadašnje poveznice korisnika s ekspertizama jer ćemo nakon toga dodati njegove nove odabrane riječi
+    await client.query(
+      `
+        DELETE FROM user_expertise
+        WHERE user_id = $1
+      `,
+      [userId],
+    );
+
+    // Dodavanje novih područja ekspertize
+    for (const rijec of podatci.kljucneRijeci) {
+      // Provjerava postoji li već ista ključna riječ (neovisno o velikim i malim slovima)
+      let ekspertiza = await client.query(
+        `
+          SELECT expertise_id
+          FROM expertise
+          WHERE LOWER(naziv) = LOWER($1)
+          LIMIT 1
+        `,
+        [rijec],
+      );
+
+      let expertiseId;
+
+      if (ekspertiza.rows.length > 0) {
+        // Ako riječ već postoji, koristimo postojeći ID
+        expertiseId = ekspertiza.rows[0].expertise_id;
+      } else {
+        // Ako riječ ne postoji, dodajemo je u tablicu expertise
+        const novaEkspertiza = await client.query(
+          `
+            INSERT INTO expertise (naziv)
+            VALUES ($1)
+            RETURNING expertise_id
+          `,
+          [rijec],
+        );
+
+        expertiseId = novaEkspertiza.rows[0].expertise_id;
+      }
+
+      // Povezivanje korisnika s područjem ekspertize
+      await client.query(
+        `
+          INSERT INTO user_expertise (user_id, expertise_id)
+          VALUES ($1, $2)
+        `,
+        [userId, expertiseId],
+      );
+    }
+
+    // Brisanje stručnosti koje više ne koristi nijedan korisnik
+    await client.query(
+      `DELETE FROM expertise e
+        WHERE NOT EXISTS (
+          SELECT 1
+          FROM user_expertise ue
+          WHERE ue.expertise_id = e.expertise_id)`,
+    );
+
+    // Ako je sve prošlo uspješno, potvrđujemo transakciju
+    await client.query("COMMIT");
+  } catch (error) {
+    // Ako je došlo do pogreške, poništavaju se sve promjene
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    // Oslobađanje klijenta
+    client.release();
+  }
+
+  // Vraćanje ažuriranog profila
+  return await findProfileById(userId);
+}
+
 // Izvoz funkcija za servise i middleware
 module.exports = {
   findUserById,
@@ -395,4 +540,6 @@ module.exports = {
   updateUser,
   setConferenceRole,
   getConferenceRole,
+  findProfileById,
+  updateProfile,
 };

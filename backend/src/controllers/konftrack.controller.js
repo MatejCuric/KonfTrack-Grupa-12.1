@@ -1,15 +1,20 @@
 const express = require("express");
 const router = express.Router();
 
+// Servis za dohvaćanje i ažuriranje korisničkog profila
+const profileService = require("../services/profile.service");
+
+// Model korisnika za promjenu ORCID identifikatora
+const userModel = require("../models/user.model");
+
 // Omogućujemo backendu primanje PDF datoteke koju šalje EJS obrazac
 const multer = require("multer");
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: {
-    fileSize: 10*1024*1024,
+    fileSize: 10 * 1024 * 1024,
   },
 });
-
 
 // Servis za autentifikaciju
 const authService = require("../services/auth.service");
@@ -54,8 +59,8 @@ router.get("/", async (req, res) => {
     const trenutniDatum = new Date();
 
     // Konferencije otvorene za prijavu radova
-    const otvoreneKonferencije = 
-          await conferenceService.dohvatiOtvoreneKonferencije();
+    const otvoreneKonferencije =
+      await conferenceService.dohvatiOtvoreneKonferencije();
 
     // Nadolazeće konferencije
     const nadolazeceKonferencije = sveKonferencije.filter(
@@ -63,7 +68,7 @@ router.get("/", async (req, res) => {
         new Date(conf.rokPredaja) < trenutniDatum &&
         new Date(conf.pocetak) >= trenutniDatum,
     );
-    
+
     res.render("home", {
       otvoreneKonferencije,
       nadolazeceKonferencije,
@@ -71,7 +76,6 @@ router.get("/", async (req, res) => {
       poruka: req.session.poruka || null,
     });
     delete req.session.poruka; // briše poruku nakon što je prikazana
-  
   } catch (error) {
     console.error("Greška pri dohvaćanju konferencija:", error);
     res.status(500).send("Došlo je do greške na poslužitelju.");
@@ -174,7 +178,10 @@ router.post("/login", async (req, res) => {
 router.get("/auth/orcid", (req, res) => {
   try {
     const state = orcidService.generateState();
-    req.session.orcidState = state;
+    req.session.orcidState = {
+      value: state,
+      purpose: "login",
+    };
 
     const authorizationUrl = orcidService.createAuthorizationUrl(state);
     res.redirect(authorizationUrl);
@@ -184,12 +191,62 @@ router.get("/auth/orcid", (req, res) => {
   }
 });
 
-// ORCID callback
+// Pokreće ORCID autentifikaciju radi promjene ORCID-a na profilu
+router.get("/profil/orcid", requireAuth, (req, res) => {
+  try {
+    const state = orcidService.generateState();
+
+    // Spremamo svrhu postupka i ID trenutno prijavljenog korisnika
+    req.session.orcidState = {
+      value: state,
+      purpose: "link",
+      userId: req.user.user_id,
+    };
+
+    const authorizationUrl = orcidService.createAuthorizationUrl(state);
+
+    res.redirect(authorizationUrl);
+  } catch (error) {
+    console.error("Greška pri pokretanju promjene ORCID-a:", error.message);
+
+    res.redirect("/profil?orcidGreska=1");
+  }
+});
+
+// ORCID callback - obrađuje običnu prijavu ili promjenu ORCID-a
+
 router.get("/auth/orcid/callback", async (req, res) => {
+  // Zadana svrha je obična prijava
+  let purpose = "login";
+
   try {
     const { code, state, error } = req.query;
 
+    // Dohvaćanje podataka o pokrenutom OAuth postupku iz sesije
+    const oauthState = req.session.orcidState;
+
+    // Provjera sigurnosne state vrijednosti
+    if (
+      !oauthState ||
+      !state ||
+      typeof state !== "string" ||
+      state !== oauthState.value
+    ) {
+      throw new Error("ORCID sigurnosna provjera nije uspjela.");
+    }
+
+    // Dohvaćanje svrhe postupka
+    purpose = oauthState.purpose || "login";
+
+    // State se može iskoristiti samo jednom
+    delete req.session.orcidState;
+
+    // Ako je korisnik odustao od ORCID autentifikacije
     if (error) {
+      if (purpose === "link") {
+        return res.redirect("/profil?orcidGreska=1");
+      }
+
       return res.redirect("/login?orcidError=1");
     }
 
@@ -197,23 +254,44 @@ router.get("/auth/orcid/callback", async (req, res) => {
       throw new Error("ORCID nije vratio autorizacijski kod.");
     }
 
-    if (
-      !state ||
-      typeof state !== "string" ||
-      state !== req.session.orcidState
-    ) {
-      throw new Error("ORCID sigurnosna provjera nije uspjela.");
-    }
-
-    delete req.session.orcidState;
-
+    // Razmjena autorizacijskog koda za ORCID token
     const tokenData = await orcidService.exchangeCodeForToken(code);
+
     const orcid = tokenData.orcid;
 
-    if (!orcid) {
+    if (!orcid || typeof orcid !== "string") {
       throw new Error("ORCID nije vratio ORCID ID.");
     }
 
+    // SLUČAJ 1: KORISNIK MIJENJA ORCID NA POSTOJEĆEM PROFILU
+    if (purpose === "link") {
+      // Korisnik mora i dalje biti prijavljen
+      if (!req.user) {
+        return res.redirect("/login?orcidError=1");
+      }
+
+      // Provjera odgovara li korisnik iz sesije korisniku koji je pokrenuo postupak promjene ORCID-a
+      if (req.user.user_id !== oauthState.userId) {
+        return res.redirect("/profil?orcidGreska=1");
+      }
+
+      // Provjera osnovnog formata ORCID identifikatora
+      const orcidFormat = /^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/i;
+
+      if (!orcidFormat.test(orcid)) {
+        throw new Error("ORCID identifikator nije ispravnog formata.");
+      }
+
+      // Ažurira se ORCID postojećeg korisnika, ID korisnika uzima se iz postojeće sesije
+      await userModel.updateUser(req.user.user_id, { orcid });
+
+      // Ne stvara novog korisnika i ne mijenja sesiju
+      return res.redirect("/profil?orcidPromijenjen=1");
+    }
+
+    // SLUČAJ 2: OBIČNA PRIJAVA PUTEM ORCID-a
+
+    // Provjera postoji li već korisnik s tim ORCID-om
     let user = await authService.findOrcidUser(orcid);
 
     if (user) {
@@ -237,6 +315,7 @@ router.get("/auth/orcid/callback", async (req, res) => {
       }
     }
 
+    // Pokušaj dohvaćanja javnog ORCID profila
     try {
       const profile = await orcidService.getPublicProfile(
         orcid,
@@ -249,22 +328,32 @@ router.get("/auth/orcid/callback", async (req, res) => {
       console.log("Javni ORCID profil nije dostupan.");
     }
 
+    // Privremeno spremanje podataka za dovršetak registracije
     req.session.pendingOrcidRegistration = {
       orcid,
       ime,
       prezime,
     };
 
+    // Ako ime ili prezime nisu dostupni, korisnik ih unosi ručno
     if (!ime || !prezime) {
       return res.redirect("/auth/orcid/complete-registration");
     }
 
+    // Stvaranje novog korisnika dopušteno je samo u običnoj prijavi
     user = await authService.createOrcidUser(orcid, ime, prezime);
+
     await createUserSession(req, user.user_id);
 
     res.redirect("/");
   } catch (error) {
-    console.error("Greška pri ORCID prijavi:", error.message);
+    console.error("Greška pri ORCID postupku:", error.message);
+
+    // Greška se prikazuje na stranici s koje je postupak pokrenut
+    if (purpose === "link") {
+      return res.redirect("/profil?orcidGreska=1");
+    }
+
     res.redirect("/login?orcidError=1");
   }
 });
@@ -335,19 +424,94 @@ router.post("/logout", (req, res) => {
 });
 
 // Privatne stranice
+
+// Prikaz profila trenutno prijavljenog korisnika
+router.get("/profil", requireAuth, async (req, res) => {
+  try {
+    // ID korisnika uzima se iz njegove sesije
+    const profil = await profileService.dohvatiProfil(req.user.user_id);
+
+    if (!profil) {
+      return res.status(404).send("Korisnik ne postoji.");
+    }
+
+    // Prikaz profila
+    res.render("profil", {
+      profil,
+      greska: null,
+      uspjeh: req.query.spremljeno === "1",
+      orcidPromijenjen: req.query.orcidPromijenjen === "1",
+      orcidGreska: req.query.orcidGreska === "1",
+    });
+  } catch (error) {
+    console.error("Greška pri dohvaćanju profila:", error);
+
+    res.status(500).send("Došlo je do greške pri dohvaćanju profila.");
+  }
+});
+
+// Spremanje promjena profila
+router.post("/profil", requireAuth, async (req, res) => {
+  try {
+    await profileService.azurirajProfil(req.user.user_id, req.body);
+
+    res.redirect("/profil?spremljeno=1");
+  } catch (error) {
+    console.error("Greška pri ažuriranju profila:", error);
+
+    try {
+      // Ponovno dohvaćanje postojećeg profila
+      const profil = await profileService.dohvatiProfil(req.user.user_id);
+
+      const uneseneRijeci =
+        typeof req.body.kljucneRijeci === "string"
+          ? req.body.kljucneRijeci
+          : "";
+
+      res.status(400).render("profil", {
+        profil: {
+          ...profil,
+          ime: typeof req.body.ime === "string" ? req.body.ime : profil.ime,
+          prezime:
+            typeof req.body.prezime === "string"
+              ? req.body.prezime
+              : profil.prezime,
+          ustanova:
+            typeof req.body.ustanova === "string"
+              ? req.body.ustanova
+              : profil.ustanova,
+          kljucneRijeci: uneseneRijeci
+            .split(",")
+            .map((rijec) => rijec.trim())
+            .filter(Boolean),
+        },
+        greska: error.message,
+        uspjeh: false,
+        orcidPromijenjen: false,
+        orcidGreska: false,
+      });
+    } catch (greskaDohvacanja) {
+      console.error(
+        "Greška pri ponovnom dohvaćanju profila:",
+        greskaDohvacanja,
+      );
+
+      res.status(500).send("Došlo je do greške pri obradi profila.");
+    }
+  }
+});
+
 router.get("/moji-radovi", async (req, res) => {
   try {
     if (!req.user) {
       return res.redirect("/login");
     }
 
-    const radovi = await paperService.dohvatiRadoveKorisnika(
-      req.user.user_id
-    );
+    const radovi = await paperService.dohvatiRadoveKorisnika(req.user.user_id);
 
     res.render("moji-radovi", {
       radovi,
-      currentUser: req.user
+      currentUser: req.user,
     });
   } catch (err) {
     console.error("Greška pri dohvaćanju radova:", err);
@@ -412,10 +576,12 @@ router.get("/predaj-rad", requireAuth, async (req, res) => {
       sazetak: "",
       kljucneRijeci: "",
       koautori: [],
-      pozvani: [{
-        ime:"",
-        email:""
-      }],
+      pozvani: [
+        {
+          ime: "",
+          email: "",
+        },
+      ],
       kontaktIme: "",
       kontaktEmail: "",
     };
@@ -446,34 +612,32 @@ router.get("/predaj-rad", requireAuth, async (req, res) => {
 });
 
 // pomocna funkcija za prikaz gresaka
-async function prikazGresaka(req,res,greske){
+async function prikazGresaka(req, res, greske) {
   const podatci = req.body;
-  const konferencija = await conferenceService.dohvatiKonferencijuPoId(podatci.konferencija);
+  const konferencija = await conferenceService.dohvatiKonferencijuPoId(
+    podatci.konferencija,
+  );
 
-  function niz(val){
-    if (Array.isArray(val)){
+  function niz(val) {
+    if (Array.isArray(val)) {
       return val;
     }
-    if (val===undefined){
+    if (val === undefined) {
       return [];
     }
     return [val];
   }
 
-  const pozvanaImena=niz(podatci.pozvaniIme);
-  const pozvaniEmailovi=niz(podatci.pozvaniEmail);
+  const pozvanaImena = niz(podatci.pozvaniIme);
+  const pozvaniEmailovi = niz(podatci.pozvaniEmail);
 
-  const pozvani=[];
-  const brPozvanih = Math.max(
-    pozvanaImena.length,
-    pozvaniEmailovi.length,
-    1
-  );
+  const pozvani = [];
+  const brPozvanih = Math.max(pozvanaImena.length, pozvaniEmailovi.length, 1);
 
-  for(let i=0; i<brPozvanih;i++){
+  for (let i = 0; i < brPozvanih; i++) {
     pozvani.push({
-      ime:pozvanaImena[i] || "",
-      email: pozvaniEmailovi[i] || ""
+      ime: pozvanaImena[i] || "",
+      email: pozvaniEmailovi[i] || "",
     });
   }
   const vrijednosti = {
@@ -485,37 +649,37 @@ async function prikazGresaka(req,res,greske){
     kontaktIme: podatci.kontaktIme || "",
     kontaktEmail: podatci.kontaktEmail || "",
     koautori: niz(podatci.koautori),
-    pozvani: pozvani
+    pozvani: pozvani,
   };
 
   //prikaz prethodno unesenih vrijednosti
 
-  return res.status(400).render("predaj-rad",{
+  return res.status(400).render("predaj-rad", {
     konferencija: konferencija || null,
-    konferencije: konferencija? [konferencija]:[],
+    konferencije: konferencija ? [konferencija] : [],
     korisnici: [],
     vrijednosti,
     greske,
-    poruka: konferencija? null : "Odabrana konferencija ne postoji"
+    poruka: konferencija ? null : "Odabrana konferencija ne postoji",
   });
-
 }
 
 // primanje pdf-a (jer dolazi do greske ako je veci od 10MB)
-const primanjePdf = (req,res,next)=>{
-  upload.single("pdf")(req,res,(error)=>{
-    if (error){
-      if (error.code === "LIMIT_FILE_SIZE"){
-        return prikazGresaka(req,res,{pdf:"PDF datoteka ne smije biti veća od 10MB"
+const primanjePdf = (req, res, next) => {
+  upload.single("pdf")(req, res, (error) => {
+    if (error) {
+      if (error.code === "LIMIT_FILE_SIZE") {
+        return prikazGresaka(req, res, {
+          pdf: "PDF datoteka ne smije biti veća od 10MB",
         });
       }
-      return prikazGresaka(req,res,{pdf: "Došlo je do greške pri učitavanju PDF datoteke"
+      return prikazGresaka(req, res, {
+        pdf: "Došlo je do greške pri učitavanju PDF datoteke",
       });
     }
     next();
   });
 };
-
 
 router.post("/spremi-rad", requireAuth, primanjePdf, async (req, res) => {
   try {
@@ -534,7 +698,7 @@ router.post("/spremi-rad", requireAuth, primanjePdf, async (req, res) => {
 
     const spremljeniRad = await paperService.spremiRad(
       podatci,
-      req.user.user_id
+      req.user.user_id,
     );
 
     req.session.poruka =
@@ -548,7 +712,6 @@ router.post("/spremi-rad", requireAuth, primanjePdf, async (req, res) => {
     return res.status(500).send("Došlo je do greške pri obradi rada");
   }
 });
-
 
 // Administratorske stranice
 router.get("/admin", requireAdmin, (req, res) => {

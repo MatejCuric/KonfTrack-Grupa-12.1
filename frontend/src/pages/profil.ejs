@@ -1,0 +1,182 @@
+
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>KonfTrack - Moj profil</title>
+
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body>
+
+  <header>
+    <h1>KonfTrack</h1>
+
+    <nav>
+      <a href="/">Početna</a>
+      <a href="/moji-radovi">Moji radovi</a>
+      <a href="/moje-konferencije">Moje konferencije</a>
+      <a href="/moje-recenzije">Recenzije</a>
+      <a href="/profil">Moj profil</a>
+
+      <form action="/logout" method="POST" style="display:inline;">
+        <button type="submit" class="btn">
+          Odjava
+        </button>
+      </form>
+    </nav>
+  </header>
+
+
+  <main>
+
+    <section class="card">
+
+      <h2>Moj profil</h2>
+
+      <p>
+        Ovdje možete pregledati i ažurirati svoje osobne podatke.
+      </p>
+
+
+      <!-- Poruka nakon uspješnog spremanja podataka profila -->
+      <% if (uspjeh) { %>
+        <div class="alert-success">
+          Podaci profila uspješno su spremljeni.
+        </div>
+      <% } %>
+
+      <% if (orcidPromijenjen) { %>
+        <div class="alert-success">
+          ORCID identifikator uspješno je promijenjen.
+        </div>
+      <% } %>
+
+      <% if (orcidGreska) { %>
+        <div class="alert-error">
+          Promjena ORCID-a nije uspjela.
+        </div>
+      <% } %>
+
+
+      <!-- Poruka o pogreškama validacije profila -->
+      <% if (greska) { %>
+        <div class="alert-error">
+          <%= greska %>
+        </div>
+      <% } %>
+
+
+      <!-- Osnovni podaci profila -->
+      <form action="/profil" method="POST">
+
+        <div class="form-group">
+          <label for="ime">Ime</label>
+
+          <input
+            type="text"
+            id="ime"
+            name="ime"
+            value="<%= profil.ime %>"
+            maxlength="100"
+            required
+          >
+        </div>
+
+
+        <div class="form-group">
+          <label for="prezime">Prezime</label>
+
+          <input
+            type="text"
+            id="prezime"
+            name="prezime"
+            value="<%= profil.prezime %>"
+            maxlength="100"
+            required
+          >
+        </div>
+
+
+        <div class="form-group">
+          <label for="ustanova">Ustanova</label>
+
+          <input
+            type="text"
+            id="ustanova"
+            name="ustanova"
+            value="<%= profil.ustanova || '' %>"
+            maxlength="255"
+            placeholder="Unesite naziv ustanove..."
+          >
+        </div>
+
+
+        <!-- ORCID se ne upisuje ručno -->
+        <div class="form-group">
+
+          <label>ORCID identifikator</label>
+
+          <% if (profil.orcid) { %>
+
+            <p>
+              Trenutačno povezani ORCID:
+              <strong><%= profil.orcid %></strong>
+            </p>
+
+          <% } else { %>
+
+            <p>
+              Trenutačno nemate povezan ORCID identifikator.
+            </p>
+
+          <% } %>
+
+          <a href="/profil/orcid" class="orcid-btn">
+            Promijeni povezani ORCID identifikator
+          </a>
+
+          <small>
+            Klikom na gumb bit ćete preusmjereni na službenu
+            ORCID stranicu radi autentifikacije.
+          </small>
+
+        </div>
+
+
+        <!-- Područja ekspertize -->
+        <div class="form-group">
+
+          <label for="kljucneRijeci">
+            Područja ekspertize (ključne riječi)
+          </label>
+
+          <textarea
+            id="kljucneRijeci"
+            name="kljucneRijeci"
+            rows="4"
+            placeholder="Strojno učenje, Obrada signala"
+          ><%= profil.kljucneRijeci.join(", ") %></textarea>
+
+          <small>
+            Ključne riječi odvojite zarezima.
+          </small>
+
+        </div>
+
+
+        <button type="submit" class="btn">
+          Spremi promjene
+        </button>
+
+      </form>
+
+    </section>
+
+  </main>
+
+</body>
+</html>
