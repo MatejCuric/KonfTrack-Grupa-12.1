@@ -2,7 +2,7 @@ require("dotenv").config();
 const express = require("express");
 const path = require("path");
 const session = require("express-session");
-const routes = require("./controllers/konftrack.controller");
+const routes = require("./controllers");
 const { loadCurrentUser } = require("./middleware/auth.middleware");
 
 const app = express();
