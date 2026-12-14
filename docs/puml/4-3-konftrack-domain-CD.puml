@@ -48,7 +48,7 @@ package "Aplikacijski sloj" {
   }
 
   class ReviewService <<ApplicationService>>{
-    +registerInterest(paperId: ID, reviewerId: ID): void
+    +registerInterest(paperId: ID, reviewerId: ID, interes: BidInterest): void
     +checkConflictOfInterest(paperId:ID, reviewerId: ID):boolean
     +assignReviewers(paperId: ID): void
     +submitReview(assignmentId: ID) : void
@@ -97,6 +97,7 @@ package "Domenski sloj" {
     -tip:String
     -redniBrojRunde:Integer
     -datoteka:String
+    -interniNaziv:String
     -brojStranica:Integer
     -dokumentOdgovora: String
     +storeVersion():void

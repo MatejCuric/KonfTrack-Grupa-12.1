@@ -17,7 +17,7 @@
 ' ==============================================================================
 
 @startuml
-title KonfTrack - Dijagram komponenti
+title KonfTrack - Dijagram komponenata
 actor Korisnik
 left to right direction
 
@@ -41,11 +41,13 @@ rectangle "KonfTrack" {
     [Frontend (EJS predlošci)] as FE
     package "Backend" {
        [Rute (API)] as RUTE
-       [Posredničke funkcije\n(sesija, uloga po konferenciji, rokovi)] as MW
+       [Posredničke funkcije\n(sesija, uloga po konferenciji,\naktivan račun, rokovi)] as MW
+       [Autentikacija\n(e-pošta + lozinka, ORCID)] as AUTH
        [Poslovna logika (servisi)] as BL
-       [Planer rokova i podsjetnika] as SCH
+       [Servis obavijesti\n(predlošci e-pošte)] as NOTIF
+       [Planer podsjetnika] as SCH
        [Generator PDF sažetaka] as PDF
-       [Pristup bazi (repozitoriji)] as DAL
+       [Pristup bazi (modeli)] as DAL
     }
     database "Baza podataka" as DB
     folder "Pohrana PDF datoteka" as FS
@@ -56,19 +58,25 @@ cloud "Crossref" as CR
 cloud "E-pošta (SMTP)" as SMTP
 cloud "Google Calendar" as GC
 
-Korisnik --> FE
-FE --> RUTE: HTTPS, JSON, sesija
-RUTE --> IDP : prijava (OAuth 2.0)
-RUTE --> MW
-MW --> BL
-BL --> DAL
-BL --> PDF
-SCH --> BL : istek roka, podsjetnici
-DAL --> DB : SQL
-BL --> FS : PDF rukopisi i izjave
+Korisnik --> FE : HTTPS
+FE --> RUTE : obrasci, zahtjevi + sesija
+RUTE --> AUTH : prijava, registracija
+AUTH --> IDP : prijava (OAuth 2.0)
+AUTH --> DAL : korisnički račun
+AUTH --> NOTIF : potvrda adrese e-pošte
+RUTE --> MW : zahtjev
+MW --> BL : provjereni zahtjev
+BL --> DAL : entiteti (rad, recenzija, odluka...)
+BL --> PDF : prihvaćeni radovi po sekcijama
+BL --> NOTIF : događaj (odluka, pozivnica, produljenje roka)
+SCH --> DAL : dodjele i rokovi
+SCH --> NOTIF : podsjetnici (7 i 2 dana)
+NOTIF --> DAL : predlošci e-pošte
+NOTIF --> SMTP : poruke
+BL --> FS : rukopisi, odgovori recenzentima, izjave
 BL --> IDP : ustanova i koautorstvo
 BL --> CR : provjera DOI-ja
-BL --> SMTP : obavijesti
 BL --> GC : izvoz rasporeda
+DAL --> DB : SQL
 
 @enduml

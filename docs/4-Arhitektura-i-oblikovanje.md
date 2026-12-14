@@ -22,11 +22,14 @@ Za svaki UML dijagram čuvajte čitljivu sliku i PlantUML izvor, kako je opisano
 
 | Odluka | Razmatrana alternativa | Projektno specifično obrazloženje i kompromis |
 | --- | --- | --- |
-| Stranice se renderiraju na poslužitelju pomoću EJS-a, jedna poslužiteljska aplikacija (Node.js + Express) | Zasebne usluge (mikrousluge) | Lakše postaviti i povezati; kvar aplikacije zaustavlja sve funkcije |
-| Poslovna logika samo na poslužitelju | Provjere pravila i na klijentu | Anonimnost recenzija i rokovi potvrđuju se na jednom mjestu; klijent ih samo prikazuje |
-| PostgreSQL preko repozitorija | Dokumentna baza | Podaci imaju jasne veze (radovi, recenzije, autori) |
-| Prijava e-poštom i ORCID-om, OAuth 2.0 | Sesije na poslužitelju | Provjera uloge na svakom zahtjevu |
-| Rokovi pohranjeni u UTC | Pohrana u lokalnom vremenu | Izbjegavanje grešaka pri usporedbi rokova; frontend ih pretvara u lokalno vrijeme za prikaz |
+| Jedna poslužiteljska aplikacija (Node.js + Express) podijeljena na logičke module | Zasebne usluge (mikrousluge) | Moduli (radovi, recenzije, program, obavijesti) dijele iste entitete i pravila anonimnosti; **Kompromis:** kvar aplikacije zaustavlja sve funkcije |
+| Iscrtavanje stranica na poslužitelju pomoću EJS predložaka | Zaseban klijent koji koristi JSON API | Poslužitelj sam odlučuje koje podatke ugrađuje u stranicu pa imena autora i recenzenata nikad ne stignu do preglednika; **Kompromis:** sučelje je manje interaktivno, svaka radnja učitava novu stranicu |
+| Poslovna logika samo na poslužitelju | Provjere pravila i na klijentu | Anonimnost recenzija, rokovi i zabrana recenziranja vlastitog rada provjeravaju se na jednom mjestu; **Kompromis:** korisnik vidi grešku tek nakon slanja obrasca | 
+| PostgreSQL s pristupom preko sloja modela | Dokumentna baza | Podaci su snažno povezani (radovi, recenzije, autori), a predaja rada u jednoj transakciji sprema sve podatke pa ne može nastati djelomično spremljen rad; **Kompromis:** svaka promjena modela traži migraciju sheme |
+| Prijava e-poštom i putem ORCID-a (OAuth 2.0), zatim sesija na poslužitelju | Tokeni koje čuva klijent | Sesija se uklapa u iscrtavanje na poslužitelju, a pri deaktivaciji računa pristup se gubi odmah; **Kompromis:** sesije se moraju pohranjivati na poslužitelju, što je dodatno opterećenje |
+| Rokovi pohranjeni kao UTC vrijednosti te se pamti vremenska zona konferencije | Pohrana u lokalnom vremenu konferencije | Usporedbe s trenutnim vremenom ne ovise o zoni konferencije, a rok se prikazuje u zoni konferencije i u lokalnom vremenu korisnika; **Kompromis:** baza ne provodi UTC sama i aplikacija ga mora dosljedno upisivati i čitati |
+| PDF se prima u memoriju koristeći Multer, provjerava se i sprema, a u bazi se čuva samo putanja i interni naziv | Spremanje datoteka u bazu | Neispravna datoteka nikad ne završi na disku, baza ostaje mala, a naziv datoteke ne otkriva autora; **Kompromis:** svaka datoteka pri učitavanju privremeno zauzima memoriju pa može doći do opterećenja, sigurnosne kopije moraju obuhvatiti i bazu i pohranu datoteka |
+
 
 
 
@@ -34,14 +37,33 @@ Za svaki UML dijagram čuvajte čitljivu sliku i PlantUML izvor, kako je opisano
 
 **Cilj:** Prikazati logičku podjelu programa na komponente, njihova sučelja i vanjske integracije. Dijagram komponenata prikazuje logičku organizaciju, dok dijagram razmještaja prikazuje fizičko izvođenje. Ovaj prikaz ažurirajte kako sustav poprima konačan oblik.
 
-**Dijagram komponenata:** [Ugradite čitljiv UML dijagram komponenata.]
-**PlantUML izvor:** [Poveznica na odgovarajuću .puml datoteku.]
+**Dijagram komponenata:** ![Dijagram komponenata sustava KonfTrack](./assets/diagrams/4-1-konftrack-system-CMP.svg)
+
+**Slika 4.1.** Dijagram komponenata sustava KonfTrack
+
+**PlantUML izvor:** [4-1-KonfTrack-system-CMP.puml](./puml/4-1-konftrack-system-CMP.puml)
+
 
 | Komponenta | Odgovornost | Razlog za ovu granicu |
 | --- | --- | --- |
-| | | |
+| Frontend | Prikaz podataka i prikupljanje unosa korisnika, javna stranica konferencije | Prikaz je odvojen od pravila i pohrane |
+| Rute (API) | Primanje HTTP zahtjeva, prosljeđivanje odgovarajućoj komponenti i vraćanje odgovora | HTTP je odvojen od obrade |
+| Autentikacija | Registracija i prijava e-poštom i lozinkom ili putem ORCID-a (OAuth 2.0), potvrda adrese e-pošte | Upravljanje identitetom odvojeno je od pravila sustava |
+| Posredničke funkcije | Provjera sesije, uloge, aktivnosti računa prije svake radnje | Provjere pristupa i rokova na jednom mjestu |
+| Poslovna logika (servisi) | Provođenje pravila sustava vezano uz radove, dodjele recenzenata i sukobe interesa, recenzije, rokove, odluke, program i anonimnost | Pravila su samo u backendu |
+| Servis obavijesti | Popunjavanje predložaka e-pošte i slanje pozivnica, odluka, obavijesti o produljenju roka i podsjetnika | Sve poruke prolaze kroz jedno mjesto |
+| Planer podsjetnika | Slanje podsjetnika recenzentima i označavanje recenzija koje kasne | Radnje pokreće vrijeme |
+| Generator PDF sažetaka | Izrada zbornika sažetaka prihvaćenih radova podijeljenog po sekcijama s kazalom autora | Zaseban zadatak odvojen od ostale logike |
+| Pristup bazi (modeli) | Izvršavanje SQL upita nad PostgreSQL bazom za pojedine entitete | Servisi ne sadrže SQL i ne ovise o načinu pohrane podataka |
+| Baza podataka | Trajna pohrana korisnika, konferencija, radova, recenzija, programa i predložaka e-pošte | Sustav posjeduje i upravlja podacima aplikacije |
+| Pohrana PDF datoteka | Čuva rukopise, dokumente s odgovorima recenzentima i izjave | Datoteke su odvojene od relacijske baze |
+| ORCID | Prijava korisnika, podaci o ustanovi i koautorstvu za prepoznavanje sukoba interesa | Vanjska usluga |
+| Crossref | Provjera DOI oznaka | Vanjska usluga |
+| E-pošta (SMTP) | Slanje poruka korisnicima | Vanjska usluga |
+| Google Calendar | Prima izvezeni raspored izlaganja | Vanjska usluga |
 
-Započnite crtanjem granice oko predloženog sustava. Unutar nje prepoznajte dijelove s različitim odgovornostima; planiranu bazu podataka aplikacije smjestite unutar granice, a usluge trećih strana izvan nje. Važne veze označite podatkom ili uslugom koja njima prolazi. Logička komponenta može biti modul unutar jedne poslužiteljske aplikacije: zaseban pravokutnik ne znači zasebno postavljenu uslugu. Tijekom implementacije ažurirajte dijagram kada se promijene odgovornosti ili veze. U završnoj inačici čitatelj treba moći povezati njegove dijelove s kodom. Dijagram razmještaja odgovara na pitanje gdje se ti dijelovi stvarno izvode.
+Tijek zahtjeva: Frontend → Rute → Posredničke funkcije → Poslovna logika → Modeli → Baza podataka
+
 
 
 ## 4.3 Model podataka i oblikovanje razreda
@@ -53,7 +75,11 @@ Započnite crtanjem granice oko predloženog sustava. Unutar nje prepoznajte dij
 **Cilj:** Prikazati važne pohranjene entitete, njihove identifikatore i veze te dovoljno atributa za razumijevanje podataka aplikacije. ER dijagram odvojen je od reprezentativnog UML dijagrama razreda u nastavku.
 
 **ER dijagram:** ![ER dijagram sustava_KonfTrack](./assets/diagrams/4-2-konftrack-data-ERD.svg)
-**Izvor dijagrama:** [PlantUML datoteka](./puml/4-2-konftrack-data-ERD.puml)
+
+**Slika 4.2.** ER dijagram sustava KonfTrack
+
+**Izvor dijagrama:** [4-2-konftrack-data-ERD.puml](./puml/4-2-konftrack-data-ERD.puml)
+
 **Implementacija:** Model podataka definiran je u SQL skripti PostgreSQL baze podataka koja sadrži definicije tablica, primarnih i stranih ključeva te njihovih međusobnih veza
 
 
@@ -63,13 +89,16 @@ Započnite crtanjem granice oko predloženog sustava. Unutar nje prepoznajte dij
 **Cilj:** Prije implementacije reprezentativnog dijela sustava modelirati i prikazati razrede ili sučelja potrebna za dodjelu odgovornosti, operacija i veza. Oblikovanje ažurirajte kada se te odluke promijene.
 
 **Dijagram razreda:** ![UML dijagram razreda sustava KonfTrack](./assets/diagrams/4-3-konftrack-domain-CD.svg)  
-**Slika 4.3. Reprezentativni UML dijagram razreda za obradu znanstvenih radova i recenziranje**
-**PlantUML izvor:** [izvor](./puml/4-3-konftrack-domain-CD.puml)  
+
+**Slika 4.3.** Reprezentativni UML dijagram razreda za obradu znanstvenih radova i recenziranje
+
+**PlantUML izvor:** [4-3-konftrack-domain-CD.puml](./puml/4-3-konftrack-domain-CD.puml)  
+
 **Referenca na kod pri završnom pregledu:** 
-- [Validacija i spremanje rada](../backend/src/services/paper.service.js)
-- [Kontroler aplikacije](../backend/src/controllers/konftrack.controller.js)
-- [Model korisnika](../backend/src/models/user.model.js)
-- [Servis autentifikacije](../backend/src/services/auth.service.js)
+- [Validacija predaje rada](../backend/src/services/paper.service.js)
+- [Spremanje i dohvat radova](../backend/src/models/paper.model.js)
+- [Ruta za predaju rada](../backend/src/controllers/konftrack.controller.js)
+
 
 
 ## 4.4 Ponašanje tijekom izvođenja

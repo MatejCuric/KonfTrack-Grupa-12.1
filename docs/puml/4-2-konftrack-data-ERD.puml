@@ -74,7 +74,7 @@ entity "Konferencija" as Conference {
     mjesto: text
     pocetak: date
     zavrsetak: date
-    vremZova: text
+    vremZona: text
     maxStranica: integer
     odobrena:boolean
     rokPredaja: datetime
@@ -88,7 +88,7 @@ entity "Tema konferencije" as Topic {
     * topic_id : ID <<PK>>
     --
     * conference_id: ID <<FK>>
-    name : text
+    naziv : text
 }
 
 entity "Uloga na konferenciji" as UserConf {
@@ -129,7 +129,8 @@ entity "Verzija rada" as PaperVersion {
     * version_id: ID <<PK>>
     --
     * paper_id: ID<<FK>>
-    tip : enumredniBrojRunde: integer
+    tip : enum
+    redniBrojRunde: integer
     datoteka: text
     internNaziv: text
     brojStranica: integer
@@ -196,7 +197,7 @@ entity "Recenzija" as Review {
     datumPredaje: datetime
 }
 
-entity "Porukau raspravi" as DiscussionMessage{
+entity "Poruka u raspravi" as DiscussionMessage{
     * message_id: ID<<PK>>
     --
     * assignment_id: ID<<FK>>
@@ -213,7 +214,7 @@ entity "Sekcija programa" as Section {
     --
     * conference_id: ID<<FK>>
     * topic_id: ID<<FK>>
-    * presjedavajući_id:ID<<FK>>
+    * presjedavajuci_id: ID <<FK>>
     naziv: text
     dvorana: text
     pocetak: datetime
@@ -283,7 +284,7 @@ Conference ||--o{ Section: ima sekcije
 Topic ||--o{ Section : obrađuje temu
 User ||--o{ Section : predsjedava
 
-Paper ||--o{ Presentation: izlaže se
+Paper ||--o| Presentation: izlaže se
 Section ||--o{ Presentation : sadrži
 User ||--o{ Presentation : izlaže
 
