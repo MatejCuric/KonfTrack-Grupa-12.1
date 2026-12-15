@@ -16,13 +16,18 @@ router.get("/profil", requireAuth, async (req, res) => {
       return res.status(404).send("Korisnik ne postoji.");
     }
 
-    // Prikaz profila
+    // Prikaz profila i poruka o rezultatima prethodnih radnji
     res.render("profil", {
       profil,
       greska: null,
       uspjeh: req.query.spremljeno === "1",
       orcidPromijenjen: req.query.orcidPromijenjen === "1",
       orcidGreska: req.query.orcidGreska === "1",
+      emailPoslan: req.query.emailPoslan === "1",
+      emailPromijenjen: req.query.emailPromijenjen === "1",
+      emailGreska: req.query.emailGreska || null,
+      lozinkaPromijenjena: req.query.lozinkaPromijenjena === "1",
+      lozinkaGreska: req.query.lozinkaGreska || null,
     });
   } catch (error) {
     console.error("Greška pri dohvaćanju profila:", error);
@@ -70,6 +75,11 @@ router.post("/profil", requireAuth, async (req, res) => {
         uspjeh: false,
         orcidPromijenjen: false,
         orcidGreska: false,
+        emailPoslan: false,
+        emailPromijenjen: false,
+        emailGreska: null,
+        lozinkaPromijenjena: false,
+        lozinkaGreska: null,
       });
     } catch (greskaDohvacanja) {
       console.error(
@@ -79,6 +89,48 @@ router.post("/profil", requireAuth, async (req, res) => {
 
       res.status(500).send("Došlo je do greške pri obradi profila.");
     }
+  }
+});
+
+// Pokreće postupak promjene e-mail adrese
+router.post("/profil/email", requireAuth, async (req, res) => {
+  try {
+    await profileService.zatraziPromjenuEmaila(
+      req.user.user_id,
+      req.body.email,
+    );
+
+    res.redirect("/profil?emailPoslan=1");
+  } catch (error) {
+    console.error("Greška pri promjeni e-mail adrese:", error);
+
+    res.redirect(`/profil?emailGreska=${encodeURIComponent(error.message)}`);
+  }
+});
+
+// Potvrđuje novu e-mail adresu putem poveznice
+router.get("/profil/potvrdi-email", async (req, res) => {
+  try {
+    await profileService.potvrdiPromjenuEmaila(req.query.token);
+
+    res.redirect("/profil?emailPromijenjen=1");
+  } catch (error) {
+    console.error("Greška pri potvrdi nove e-mail adrese:", error);
+
+    res.redirect(`/profil?emailGreska=${encodeURIComponent(error.message)}`);
+  }
+});
+
+// Promjena postojeće lozinke ili postavljanje prve lozinke
+router.post("/profil/lozinka", requireAuth, async (req, res) => {
+  try {
+    await profileService.promijeniLozinku(req.user.user_id, req.body);
+
+    res.redirect("/profil?lozinkaPromijenjena=1");
+  } catch (error) {
+    console.error("Greška pri promjeni lozinke:", error);
+
+    res.redirect(`/profil?lozinkaGreska=${encodeURIComponent(error.message)}`);
   }
 });
 

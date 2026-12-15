@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+  <meta charset="UTF-8">
+  <title>KonfTrack - Odgovor na poziv</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body>
+  <header>
+    <h1>KonfTrack</h1>
+  </header>
+
+  <main>
+    <section class="card">
+
+      <% if (!poziv) { %>
+
+        <h2>Poziv nije dostupan</h2>
+        <p><%= greska %></p>
+
+      <% } else { %>
+
+        <h2>Poziv za recenzenta</h2>
+
+        <p>
+          Pozvani ste sudjelovati kao recenzent na konferenciji:
+        </p>
+
+        <h3><%= poziv.naziv_konferencije %></h3>
+
+        <p>
+          E-mail adresa:
+          <strong><%= poziv.email %></strong>
+        </p>
+
+        <p>
+          Poziv vrijedi do:
+          <%= new Date(poziv.expires_at).toLocaleString("hr-HR") %>
+        </p>
+
+        <% if (!currentUser) { %>
+
+          <p>
+            Za odgovor na poziv potrebno se prijaviti
+            u sustav korisničkim računom na koji je poziv poslan.
+          </p>
+
+          <a href="/login" class="btn">
+            Prijava
+          </a>
+
+        <% } else if (
+          currentUser.email?.toLowerCase() !==
+          poziv.email.toLowerCase()
+        ) { %>
+
+          <p style="color: red;">
+            Trenutno ste prijavljeni s drugom e-mail adresom.
+            Prijavite se računom na koji je poziv poslan.
+          </p>
+
+        <% } else { %>
+
+          <p>
+            Odaberite želite li prihvatiti ili odbiti poziv.
+          </p>
+
+          <form
+            method="POST"
+            action="/pozivi/odgovor/<%= token %>"
+          >
+            <button
+              type="submit"
+              name="odgovor"
+              value="prihvati"
+            >
+              Prihvati poziv
+            </button>
+
+            <button
+              type="submit"
+              name="odgovor"
+              value="odbij"
+            >
+              Odbij poziv
+            </button>
+          </form>
+
+        <% } %>
+
+      <% } %>
+
+    </section>
+  </main>
+</body>
+</html>

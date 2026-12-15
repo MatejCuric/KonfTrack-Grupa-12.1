@@ -1,39 +1,158 @@
 <!DOCTYPE html>
 <html lang="hr">
-  <head>
-    <script src="/js/script.js" defer></script>
-    <meta charset="UTF-8" />
-    <title>KonfTrack - Moje konferencije</title>
-    <link rel="stylesheet" href="/css/style.css" />
-  </head>
-  <body>
-    <header>
-      <h1>KonfTrack</h1>
-      <nav>
-        <a href="/">Početna</a>
-        <a href="/moji-radovi">Moji radovi</a>
-        <a href="/moje-konferencije">Moje konferencije</a>
-        <a href="/moje-recenzije">Recenzije</a>
-      </nav>
-    </header>
+<head>
+  <script src="/js/script.js" defer></script>
+  <meta charset="UTF-8" />
+  <title>KonfTrack - Moje konferencije</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header>
+    <h1>KonfTrack</h1>
 
-    <main>
+    <nav>
+      <a href="/">Početna</a>
+      <a href="/moji-radovi">Moji radovi</a>
+      <a href="/moje-konferencije">Moje konferencije</a>
+      <a href="/moje-recenzije">Recenzije</a>
+
+      <!-- Ako je korisnik prijavljen, prikazujemo i njegov profil. -->
+      <% if (currentUser) { %>
+        <a href="/profil">Moj profil</a>
+      <% } %>
+    </nav>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Moje konferencije</h2>
+
+      <p>
+        Popis konferencija na kojima ste predsjednik programskog odbora.
+      </p>
+
+      <!-- Ispisujemo ime trenutno prijavljenog korisnika. -->
+      <p>
+        Prijavljeni ste kao:
+        <strong>
+          <%= currentUser.ime %> <%= currentUser.prezime %>
+        </strong>
+      </p>
+    </section>
+
+    <!-- Provjeravamo postoje li konferencije za ovog predsjednika. -->
+    <% if (konferencije && konferencije.length > 0) { %>
+
+      <!-- Prolazimo kroz sve konferencije dobivene iz baze. -->
+      <% konferencije.forEach(konferencija => { %>
+
+        <section class="card">
+
+          <!-- Naziv konferencije. -->
+          <h3><%= konferencija.naziv %></h3>
+
+          <!-- Status odobrenja konferencije. -->
+          <p>
+            <strong>Status:</strong>
+            <%= konferencija.status %>
+          </p>
+
+          <!-- Mjesto održavanja. -->
+          <p>
+            <strong>Mjesto održavanja:</strong>
+            <%= konferencija.mjesto %>
+          </p>
+
+          <!-- Datum početka konferencije. -->
+          <p>
+            <strong>Početak konferencije:</strong>
+
+            <%= konferencija.pocetak
+              ? new Date(konferencija.pocetak).toLocaleDateString("hr-HR", {
+                  timeZone: "UTC"
+                })
+              : "-" %>
+          </p>
+
+          <!-- Datum završetka konferencije. -->
+          <p>
+            <strong>Završetak konferencije:</strong>
+
+            <%= konferencija.zavrsetak
+              ? new Date(konferencija.zavrsetak).toLocaleDateString("hr-HR", {
+                  timeZone: "UTC"
+                })
+              : "-" %>
+          </p>
+
+          <!-- Vremenska zona konferencije. -->
+          <p>
+            <strong>Vremenska zona:</strong>
+            <%= konferencija.vremZona || "-" %>
+          </p>
+
+          <!-- Rok za predaju radova. -->
+          <p>
+            <strong>Rok za predaju radova:</strong>
+
+            <%= konferencija.rokPredaja
+              ? new Date(konferencija.rokPredaja).toLocaleDateString("hr-HR")
+              : "-" %>
+          </p>
+
+          <!-- Rok za recenziju. -->
+          <p>
+            <strong>Rok za recenziju:</strong>
+
+            <%= konferencija.rokRecenzija
+              ? new Date(konferencija.rokRecenzija).toLocaleDateString("hr-HR")
+              : "-" %>
+          </p>
+
+          <!-- Rok za obavještavanje autora. -->
+          <p>
+            <strong>Rok za obavijest autorima:</strong>
+
+            <%= konferencija.rokObavijest
+              ? new Date(konferencija.rokObavijest).toLocaleDateString("hr-HR")
+              : "-" %>
+          </p>
+
+          <!-- Rok za predaju konačnih verzija radova. -->
+          <p>
+            <strong>Rok za konačne verzije:</strong>
+
+            <%= konferencija.rokKonacna
+              ? new Date(konferencija.rokKonacna).toLocaleDateString("hr-HR")
+              : "-" %>
+          </p>
+
+          <!-- Postojeća ruta za pregled detalja konferencije. -->
+          <a
+            href="/konferencije/<%= konferencija.conference_id %>"
+            class="btn"
+          >
+            Pregledaj konferenciju
+          </a>
+
+        </section>
+
+      <% }); %>
+
+    <% } else { %>
+
+      <!-- Prikazuje se ako predsjednik još nema nijednu konferenciju. -->
       <section class="card">
-        <h2>Moje konferencije</h2>
-        <p>Popis konferencija na kojima ste predsjednik programskog odbora.</p>
+        <h3>Nemate konferencija</h3>
+
+        <p>
+          Trenutačno ne upravljate nijednom konferencijom
+          kao predsjednik programskog odbora.
+        </p>
       </section>
 
-      <div class="card">
-        <h3>Međunarodna konferencija o računalnim znanostima</h3>
-        <p><strong>Rok za prijavu radova:</strong> 15.12.2026.</p>
-        <p><strong>Status:</strong> U tijeku</p>
-      </div>
-
-      <div class="card">
-        <h3>Konferencija o informacijskim sustavima</h3>
-        <p><strong>Rok za prijavu radova:</strong> 20.12.2026.</p>
-        <p><strong>Status:</strong> U pripremi</p>
-      </div>
-    </main>
-  </body>
+    <% } %>
+  </main>
+</body>
 </html>
+

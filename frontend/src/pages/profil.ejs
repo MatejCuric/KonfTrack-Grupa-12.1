@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="hr">
 <head>
@@ -30,7 +29,6 @@
     </nav>
   </header>
 
-
   <main>
 
     <section class="card">
@@ -41,8 +39,7 @@
         Ovdje možete pregledati i ažurirati svoje osobne podatke.
       </p>
 
-
-      <!-- Poruka nakon uspješnog spremanja podataka profila -->
+      <!-- Poruke o uspješnim promjenama -->
       <% if (uspjeh) { %>
         <div class="alert-success">
           Podaci profila uspješno su spremljeni.
@@ -55,17 +52,47 @@
         </div>
       <% } %>
 
+      <% if (emailPoslan) { %>
+        <div class="alert-success">
+          Poslali smo poveznicu za potvrdu na novu e-mail adresu.
+          Postojeća adresa ostaje nepromijenjena dok ne potvrdite novu.
+        </div>
+      <% } %>
+
+      <% if (emailPromijenjen) { %>
+        <div class="alert-success">
+          Nova e-mail adresa uspješno je potvrđena i spremljena.
+        </div>
+      <% } %>
+
+      <% if (lozinkaPromijenjena) { %>
+        <div class="alert-success">
+          Lozinka je uspješno promijenjena.
+        </div>
+      <% } %>
+
+      <!-- Poruke o pogreškama -->
       <% if (orcidGreska) { %>
         <div class="alert-error">
           Promjena ORCID-a nije uspjela.
         </div>
       <% } %>
 
-
-      <!-- Poruka o pogreškama validacije profila -->
       <% if (greska) { %>
         <div class="alert-error">
           <%= greska %>
+        </div>
+      <% } %>
+
+      <% if (emailGreska) { %>
+        <div class="alert-error">
+          <%= emailGreska %>
+        </div>
+      <% } %>
+
+      <% if (lozinkaGreska) { %>
+        <div class="alert-error">
+          <%= lozinkaGreska %>
         </div>
       <% } %>
 
@@ -86,7 +113,6 @@
           >
         </div>
 
-
         <div class="form-group">
           <label for="prezime">Prezime</label>
 
@@ -100,7 +126,6 @@
           >
         </div>
 
-
         <div class="form-group">
           <label for="ustanova">Ustanova</label>
 
@@ -113,7 +138,6 @@
             placeholder="Unesite naziv ustanove..."
           >
         </div>
-
 
         <!-- ORCID se ne upisuje ručno -->
         <div class="form-group">
@@ -146,7 +170,6 @@
 
         </div>
 
-
         <!-- Područja ekspertize -->
         <div class="form-group">
 
@@ -167,9 +190,144 @@
 
         </div>
 
-
         <button type="submit" class="btn">
           Spremi promjene
+        </button>
+
+      </form>
+
+      <hr>
+
+      <!-- E-mail adresa korisnika -->
+      <h3>E-mail adresa</h3>
+
+      <% if (profil.email) { %>
+
+        <p>
+          Trenutačna e-mail adresa:
+          <strong><%= profil.email %></strong>
+        </p>
+
+        <% if (profil.email_verified) { %>
+
+          <p class="alert-success">
+            E-mail adresa je verificirana.
+          </p>
+
+        <% } else { %>
+
+          <p class="alert-error">
+            E-mail adresa još nije verificirana.
+          </p>
+
+        <% } %>
+
+      <% } else { %>
+
+        <p>
+          Još nemate dodanu e-mail adresu.
+          Možete je dodati putem obrasca ispod.
+        </p>
+
+      <% } %>
+
+      <form action="/profil/email" method="POST">
+
+        <div class="form-group">
+          <label for="email">Nova e-mail adresa</label>
+
+          <input
+            type="email"
+            id="email"
+            name="email"
+            maxlength="255"
+            placeholder="ime@example.com"
+            required
+          >
+        </div>
+
+        <button type="submit" class="btn">
+          Pošalji poveznicu za potvrdu
+        </button>
+
+        <small>
+          Nova adresa bit će spremljena tek nakon što potvrdite
+          poveznicu koju ćemo poslati na nju.
+        </small>
+
+      </form>
+
+      <hr>
+
+      <!-- Promjena ili prvo postavljanje lozinke -->
+      <h3>Lozinka</h3>
+
+      <% if (profil.imaLozinku) { %>
+
+        <p>
+          Na vašem računu već je postavljena lozinka.
+          Za njezinu promjenu potrebno je unijeti trenutnu lozinku.
+        </p>
+
+      <% } else { %>
+
+        <p>
+          Na vašem računu još nije postavljena lozinka.
+          Ovdje je možete postaviti za buduće prijave.
+        </p>
+
+      <% } %>
+
+      <form action="/profil/lozinka" method="POST">
+
+        <% if (profil.imaLozinku) { %>
+
+          <div class="form-group">
+            <label for="trenutnaLozinka">Trenutna lozinka</label>
+
+            <input
+              type="password"
+              id="trenutnaLozinka"
+              name="trenutnaLozinka"
+              autocomplete="current-password"
+              required
+            >
+          </div>
+
+        <% } %>
+
+        <div class="form-group">
+          <label for="novaLozinka">Nova lozinka</label>
+
+          <input
+            type="password"
+            id="novaLozinka"
+            name="novaLozinka"
+            minlength="8"
+            autocomplete="new-password"
+            required
+          >
+
+          <small>
+            Lozinka mora sadržavati najmanje 8 znakova.
+          </small>
+        </div>
+
+        <div class="form-group">
+          <label for="potvrdaLozinke">Potvrda nove lozinke</label>
+
+          <input
+            type="password"
+            id="potvrdaLozinke"
+            name="potvrdaLozinke"
+            minlength="8"
+            autocomplete="new-password"
+            required
+          >
+        </div>
+
+        <button type="submit" class="btn">
+          <%= profil.imaLozinku ? "Promijeni lozinku" : "Postavi lozinku" %>
         </button>
 
       </form>

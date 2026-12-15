@@ -23,6 +23,23 @@
         <a href="/" class="btn">Povratak na početnu stranicu</a>
       </section>
     <% } else { %>
+     
+      <% if (currentUser && Number(currentUser.user_id) === Number(konferencija.predsjednik_id)) { %>
+
+          <section class="card">
+              <h2>Upravljanje konferencijom</h2>
+
+              <p>
+                Ovdje možete pozivati recenzente i pratiti
+                njihove odgovore na pozivnice.
+              </p>
+
+              <a href="/konferencije/<%= konferencija.conference_id %>/pozivi" class="btn"> Upravljanje recenzentima </a>
+          </section>
+
+      <% } %>
+
+
       <section class="card">
         <h2><%= konferencija.naziv %></h2>
         <p>

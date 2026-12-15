@@ -11,7 +11,7 @@ async function dohvatiSveKonferencije() {
 async function dohvatiKonferencijuPoId(id) {
   const rezultat = await db.query(
     "SELECT * FROM conference WHERE conference_id = $1",
-    [id]
+    [id],
   );
 
   return rezultat.rows[0] || null;
@@ -21,7 +21,22 @@ async function dohvatiKonferencijuPoId(id) {
 async function dohvatiTemeKonferencije(conferenceId) {
   const rezultat = await db.query(
     "SELECT * FROM topic WHERE conference_id = $1 ORDER BY topic_id",
-    [conferenceId]
+    [conferenceId],
+  );
+
+  return rezultat.rows;
+}
+
+// Dohvaća sve konferencije kojima upravlja određeni predsjednik programskog odbora
+async function dohvatiKonferencijePredsjednika(predsjednikId) {
+  const rezultat = await db.query(
+    `
+      SELECT *
+      FROM conference
+      WHERE predsjednik_id = $1
+      ORDER BY pocetak ASC
+    `,
+    [predsjednikId],
   );
 
   return rezultat.rows;
@@ -30,5 +45,6 @@ async function dohvatiTemeKonferencije(conferenceId) {
 module.exports = {
   dohvatiSveKonferencije,
   dohvatiKonferencijuPoId,
-  dohvatiTemeKonferencije
+  dohvatiTemeKonferencije,
+  dohvatiKonferencijePredsjednika,
 };
