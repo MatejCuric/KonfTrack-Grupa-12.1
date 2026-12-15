@@ -1,0 +1,117 @@
+<%#
+  Zajednička polja obrasca za konferenciju.
+  Koriste ih zahtjev-konferencija.ejs i uredi-konferenciju.ejs.
+  Očekuje: vrijednosti, greske
+-%>
+<%
+  // Pretvara datum (Date ili tekst) u oblik YYYY-MM-DD za <input type="date">
+  function uDatum(d) {
+    if (!d) return '';
+    if (d instanceof Date) {
+      const mjesec = String(d.getMonth() + 1).padStart(2, '0');
+      const dan = String(d.getDate()).padStart(2, '0');
+      return `${d.getFullYear()}-${mjesec}-${dan}`;
+    }
+    return String(d).slice(0, 10);
+  }
+
+  const vremenskeZone = [
+    'Europe/Zagreb', 'Europe/London', 'Europe/Lisbon', 'Europe/Berlin',
+    'Europe/Athens', 'Europe/Moscow', 'America/New_York', 'America/Chicago',
+    'America/Los_Angeles', 'Asia/Tokyo', 'Asia/Shanghai', 'Australia/Sydney', 'UTC'
+  ];
+  const odabranaZona = vrijednosti.vremZona || 'Europe/Zagreb';
+  if (!vremenskeZone.includes(odabranaZona)) vremenskeZone.unshift(odabranaZona);
+
+  // Teme iz baze su objekti { topic_id, naziv }, a nakon pogreške u obrascu dolaze kao tekst
+  const teme = (vrijednosti.teme && vrijednosti.teme.length) ? vrijednosti.teme : [''];
+-%>
+<div class="form-group">
+  <label for="naziv">Naziv konferencije:</label>
+  <input type="text" id="naziv" name="naziv" required maxlength="255" value="<%= vrijednosti.naziv || '' %>">
+  <% if (greske.naziv) { %><small style="color: red;"><%= greske.naziv %></small><% } %>
+</div>
+
+<div class="form-group">
+  <label for="opis">Opis:</label>
+  <textarea id="opis" name="opis" required><%= vrijednosti.opis || '' %></textarea>
+  <% if (greske.opis) { %><small style="color: red;"><%= greske.opis %></small><% } %>
+</div>
+
+<div class="form-group">
+  <label for="mjesto">Mjesto održavanja:</label>
+  <input type="text" id="mjesto" name="mjesto" required maxlength="255" value="<%= vrijednosti.mjesto || '' %>">
+  <% if (greske.mjesto) { %><small style="color: red;"><%= greske.mjesto %></small><% } %>
+</div>
+
+<div style="display: flex; gap: 16px; flex-wrap: wrap;">
+  <div class="form-group" style="flex: 1; min-width: 180px;">
+    <label for="pocetak">Početak održavanja:</label>
+    <input type="date" id="pocetak" name="pocetak" required value="<%= uDatum(vrijednosti.pocetak) %>">
+    <% if (greske.pocetak) { %><small style="color: red;"><%= greske.pocetak %></small><% } %>
+  </div>
+
+  <div class="form-group" style="flex: 1; min-width: 180px;">
+    <label for="zavrsetak">Završetak održavanja:</label>
+    <input type="date" id="zavrsetak" name="zavrsetak" required value="<%= uDatum(vrijednosti.zavrsetak) %>">
+    <% if (greske.zavrsetak) { %><small style="color: red;"><%= greske.zavrsetak %></small><% } %>
+  </div>
+</div>
+
+<div class="form-group">
+  <label for="vremZona">Vremenska zona:</label>
+  <select id="vremZona" name="vremZona" required>
+    <% vremenskeZone.forEach(zona => { %>
+      <option value="<%= zona %>" <%= zona === odabranaZona ? 'selected' : '' %>><%= zona %></option>
+    <% }); %>
+  </select>
+  <% if (greske.vremZona) { %><small style="color: red;"><%= greske.vremZona %></small><% } %>
+</div>
+
+<fieldset style="border: 1px solid lightgray; border-radius: 6px; padding: 16px; display: flex; flex-direction: column; gap: 12px;">
+  <legend style="font-weight: bold; padding: 0 6px;">Rokovi</legend>
+
+  <div class="form-group">
+    <label for="rokPredaja">Predaja radova:</label>
+    <input type="date" id="rokPredaja" name="rokPredaja" required value="<%= uDatum(vrijednosti.rokPredaja) %>">
+    <% if (greske.rokPredaja) { %><small style="color: red;"><%= greske.rokPredaja %></small><% } %>
+  </div>
+
+  <div class="form-group">
+    <label for="rokRecenzija">Recenzije:</label>
+    <input type="date" id="rokRecenzija" name="rokRecenzija" required value="<%= uDatum(vrijednosti.rokRecenzija) %>">
+    <% if (greske.rokRecenzija) { %><small style="color: red;"><%= greske.rokRecenzija %></small><% } %>
+  </div>
+
+  <div class="form-group">
+    <label for="rokObavijest">Obavijest autorima:</label>
+    <input type="date" id="rokObavijest" name="rokObavijest" required value="<%= uDatum(vrijednosti.rokObavijest) %>">
+    <% if (greske.rokObavijest) { %><small style="color: red;"><%= greske.rokObavijest %></small><% } %>
+  </div>
+
+  <div class="form-group">
+    <label for="rokKonacna">Predaja konačnih verzija:</label>
+    <input type="date" id="rokKonacna" name="rokKonacna" required value="<%= uDatum(vrijednosti.rokKonacna) %>">
+    <% if (greske.rokKonacna) { %><small style="color: red;"><%= greske.rokKonacna %></small><% } %>
+  </div>
+
+  <small>Rokovi moraju ići redom i završiti prije početka konferencije.</small>
+</fieldset>
+
+<div class="form-group">
+  <label>Teme konferencije:</label>
+  <div id="teme-lista" style="display: flex; flex-direction: column; gap: 8px;">
+    <% teme.forEach(tema => {
+         const nazivTeme = typeof tema === 'string' ? tema : tema.naziv;
+         const idTeme = typeof tema === 'string' ? '' : (tema.topic_id || '');
+    %>
+      <div class="tema-red" style="display: flex; gap: 8px;">
+        <input type="hidden" name="temaId" value="<%= idTeme %>">
+        <input type="text" name="teme" placeholder="Naziv teme" maxlength="255" value="<%= nazivTeme %>" style="flex: 1;">
+        <button type="button" class="dng ukloni-temu">Ukloni</button>
+      </div>
+    <% }); %>
+  </div>
+  <div><button type="button" id="dodaj-temu">+ Dodaj temu</button></div>
+  <% if (greske.teme) { %><small style="color: red;"><%= greske.teme %></small><% } %>
+</div>

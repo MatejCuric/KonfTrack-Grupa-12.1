@@ -24,6 +24,13 @@
   </header>
 
   <main>
+    <!-- Poruka nakon slanja zahtjeva za novu konferenciju. -->
+    <% if (poruka) { %>
+      <section class="card" style="border-color: green;">
+        <p style="color: green; font-weight: bold; margin-bottom: 0;"><%= poruka %></p>
+      </section>
+    <% } %>
+
     <section class="card">
       <h2>Moje konferencije</h2>
 
@@ -38,6 +45,9 @@
           <%= currentUser.ime %> <%= currentUser.prezime %>
         </strong>
       </p>
+
+      <!-- Korisnik može predložiti novu konferenciju; postaje javna tek nakon odobrenja administratora. -->
+      <a href="/zahtjev-konferencija" class="btn">Predloži novu konferenciju</a>
     </section>
 
     <!-- Provjeravamo postoje li konferencije za ovog predsjednika. -->
@@ -54,7 +64,9 @@
           <!-- Status odobrenja konferencije. -->
           <p>
             <strong>Status:</strong>
-            <%= konferencija.status %>
+            <span class="znak <%= konferencija.odobrena ? 'aktivan' : 'na-cekanju' %>">
+              <%= konferencija.status %>
+            </span>
           </p>
 
           <!-- Mjesto održavanja. -->
@@ -126,6 +138,14 @@
               ? new Date(konferencija.rokKonacna).toLocaleDateString("hr-HR")
               : "-" %>
           </p>
+
+          <!-- Uređivanje osnovnih podataka, tema i rokova konferencije. -->
+          <a
+            href="/konferencije/<%= konferencija.conference_id %>/uredi"
+            class="btn"
+          >
+            Uredi detalje
+          </a>
 
           <!-- Postojeća ruta za pregled detalja konferencije. -->
           <a

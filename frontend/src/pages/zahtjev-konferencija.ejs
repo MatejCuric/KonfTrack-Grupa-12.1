@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+  <script src="/scripts/script.js" defer></script>
+  <script src="/scripts/konferencija-obrazac.js" defer></script>
+  <meta charset="UTF-8">
+  <title>KonfTrack - Zahtjev za novu konferenciju</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header>
+    <h1>KonfTrack</h1>
+    <nav>
+      <a href="/">Početna</a>
+      <a href="/moje-konferencije">Moje konferencije</a>
+      <a href="/profil">Moj profil</a>
+    </nav>
+  </header>
+
+  <main>
+    <% if (poruka) { %>
+      <section class="card" style="border-color: green;">
+        <p style="color: green; font-weight: bold; margin-bottom: 0;"><%= poruka %></p>
+      </section>
+    <% } %>
+
+    <% if (Object.keys(greske).length > 0) { %>
+      <section class="card" style="border-color: red;">
+        <h2 style="color: red;">Zahtjev sadrži pogreške</h2>
+        <ul style="padding-left: 20px;">
+          <% Object.values(greske).forEach(p => { %>
+            <li><%= p %></li>
+          <% }); %>
+        </ul>
+      </section>
+    <% } %>
+
+    <form action="/zahtjev-konferencija" method="POST" class="card" id="forma-konferencija" data-provjeri-proslost="da">
+      <h2>Zahtjev za novu konferenciju</h2>
+      <p>Konferencija postaje javno vidljiva tek nakon što administrator odobri zahtjev.</p>
+
+      <p id="greske-klijent" style="color: red; font-weight: bold;" hidden></p>
+
+      <%- include('partials/konferencija-polja') %>
+
+      <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+        <button type="submit">Pošalji zahtjev</button>
+        <a href="/moje-konferencije" class="btn" style="background-color: gray !important;">Odustani</a>
+      </div>
+    </form>
+  </main>
+</body>
+</html>

@@ -1,0 +1,107 @@
+<%
+  function datum(d) {
+    return d ? new Date(d).toLocaleDateString('hr-HR') : '-';
+  }
+-%>
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+  <script src="/scripts/script.js" defer></script>
+  <meta charset="UTF-8">
+  <title>KonfTrack - Zahtjevi za konferencije</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header>
+    <h1>KonfTrack</h1>
+    <nav>
+      <a href="/">Početna</a>
+      <a href="/admin">Admin</a>
+      <a href="/statistika">Statistika</a>
+    </nav>
+  </header>
+
+  <main>
+    <% if (poruka) { %>
+      <section class="card" style="border-color: green;">
+        <p style="color: green; font-weight: bold; margin-bottom: 0;"><%= poruka %></p>
+      </section>
+    <% } %>
+
+    <% if (greska) { %>
+      <section class="card" style="border-color: red;">
+        <p style="color: red; font-weight: bold; margin-bottom: 0;"><%= greska %></p>
+      </section>
+    <% } %>
+
+    <section class="card">
+      <h2>Zahtjevi za nove konferencije</h2>
+      <p style="margin-bottom: 0;">Zahtjevi koji čekaju odobrenje: <strong><%= zahtjevi.length %></strong></p>
+    </section>
+
+    <% if (zahtjevi.length === 0) { %>
+      <section class="card">
+        <p style="margin-bottom: 0;">Trenutno nema zahtjeva na čekanju.</p>
+      </section>
+    <% } %>
+
+    <% zahtjevi.forEach(zahtjev => { %>
+      <section class="card">
+        <h3><%= zahtjev.naziv %></h3>
+        <p>
+          <span class="znak na-cekanju">Čeka odobrenje</span>
+          Podnositelj:
+          <strong><%= zahtjev.podnositelj.ime %> <%= zahtjev.podnositelj.prezime %></strong>
+          (<%= zahtjev.podnositelj.email %>)
+        </p>
+
+        <p><%= zahtjev.opis %></p>
+
+        <p>
+          <strong>Mjesto i datum održavanja:</strong>
+          <%= zahtjev.mjesto %>, <%= datum(zahtjev.pocetak) %> – <%= datum(zahtjev.zavrsetak) %>
+        </p>
+        <p><strong>Vremenska zona:</strong> <%= zahtjev.vremZona %></p>
+
+        <table>
+          <tr><th>Faza</th><th>Rok</th></tr>
+          <tr><td>Predaja radova</td><td><%= datum(zahtjev.rokPredaja) %></td></tr>
+          <tr><td>Recenzije</td><td><%= datum(zahtjev.rokRecenzija) %></td></tr>
+          <tr><td>Obavijest autorima</td><td><%= datum(zahtjev.rokObavijest) %></td></tr>
+          <tr><td>Predaja konačnih verzija</td><td><%= datum(zahtjev.rokKonacna) %></td></tr>
+        </table>
+
+        <p>
+          <strong>Teme:</strong>
+          <%= zahtjev.teme.length > 0 ? zahtjev.teme.map(tema => tema.naziv).join(', ') : '-' %>
+        </p>
+
+        <div style="display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-end;">
+          <form action="/admin/zahtjevi/<%= zahtjev.conference_id %>/odobri" method="POST" style="flex: 1; min-width: 260px;">
+            <div class="form-group">
+              <label for="predsjednik-<%= zahtjev.conference_id %>">Predsjednik programskog odbora:</label>
+              <select id="predsjednik-<%= zahtjev.conference_id %>" name="predsjednikId" required>
+                <option value="">-- Odaberite korisnika --</option>
+                <% korisnici.forEach(korisnik => { %>
+                  <option value="<%= korisnik.user_id %>" <%= Number(korisnik.user_id) === Number(zahtjev.predsjednik_id) ? 'selected' : '' %>>
+                    <%= korisnik.ime %> <%= korisnik.prezime %> (<%= korisnik.email || korisnik.orcid %>)
+                  </option>
+                <% }); %>
+              </select>
+            </div>
+            <button type="submit">Odobri zahtjev</button>
+          </form>
+
+          <form action="/admin/zahtjevi/<%= zahtjev.conference_id %>/odbij" method="POST" style="flex: 1; min-width: 260px;">
+            <div class="form-group">
+              <label for="razlog-<%= zahtjev.conference_id %>">Razlog odbijanja (neobavezno):</label>
+              <input type="text" id="razlog-<%= zahtjev.conference_id %>" name="razlog" placeholder="npr. nepotpuni podaci">
+            </div>
+            <button type="submit" class="dng">Odbij zahtjev</button>
+          </form>
+        </div>
+      </section>
+    <% }); %>
+  </main>
+</body>
+</html>
