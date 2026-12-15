@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+  <meta charset="UTF-8">
+  <title>KonfTrack - Rezultat poziva</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body>
+  <header>
+    <h1>KonfTrack</h1>
+  </header>
+
+  <main>
+    <section class="card">
+
+      <% if (greska) { %>
+
+        <h2>Odgovor nije obrađen</h2>
+
+        <p style="color: red;">
+          <%= greska %>
+        </p>
+
+      <% } else if (status === "prihvaćena") { %>
+
+        <h2>Poziv je prihvaćen!</h2>
+
+        <p>
+          Uspješno ste prihvatili poziv.
+          Dodijeljena vam je uloga recenzenta
+          na odabranoj konferenciji.
+        </p>
+
+      <% } else if (status === "odbijena") { %>
+
+        <h2>Poziv je odbijen.</h2>
+
+        <p>
+          Vaš odgovor uspješno je spremljen.
+          Uloga recenzenta nije vam dodijeljena.
+        </p>
+
+      <% } %>
+
+      <a href="/" class="btn">
+        Povratak na početnu stranicu
+      </a>
+
+    </section>
+  </main>
+</body>
+</html>

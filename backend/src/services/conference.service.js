@@ -32,14 +32,14 @@ async function dohvatiSveKonferencije() {
   return Promise.all(
     konferencije.map(async (konferencija) => {
       const teme = await conferenceModel.dohvatiTemeKonferencije(
-        konferencija.conference_id
+        konferencija.conference_id,
       );
 
       return {
         ...pripremiKonferenciju(konferencija),
         teme,
       };
-    })
+    }),
   );
 }
 
@@ -51,11 +51,11 @@ async function dohvatiKonferencijuPoId(id) {
     return null;
   }
 
-  const teme= await conferenceModel.dohvatiTemeKonferencije(id);
+  const teme = await conferenceModel.dohvatiTemeKonferencije(id);
 
   return {
     ...pripremiKonferenciju(konferencija),
-    teme
+    teme,
   };
 }
 
@@ -66,8 +66,24 @@ async function dohvatiOtvoreneKonferencije() {
   return konferencije.filter((konferencija) => konferencija.prijavaOtvorena);
 }
 
+// Dohvaća konferencije kojima upravlja određeni predsjednik
+async function dohvatiKonferencijePredsjednika(predsjednikId) {
+  const konferencije =
+    await conferenceModel.dohvatiKonferencijePredsjednika(predsjednikId);
+
+  // Priprema podatke svake dohvaćene konferencije za prikaz
+  return konferencije.map((konferencija) => {
+    return {
+      ...pripremiKonferenciju(konferencija),
+
+      status: konferencija.odobrena ? "Odobrena" : "Čeka odobrenje",
+    };
+  });
+}
+
 module.exports = {
   dohvatiSveKonferencije,
   dohvatiKonferencijuPoId,
   dohvatiOtvoreneKonferencije,
+  dohvatiKonferencijePredsjednika,
 };

@@ -394,6 +394,9 @@ async function findProfileById(userId) {
         user_id,
         ime,
         prezime,
+        email,
+        email_verified,
+        (password_hash IS NOT NULL) AS "imaLozinku",
         ustanova,
         orcid
       FROM users
@@ -426,6 +429,20 @@ async function findProfileById(userId) {
   profil.kljucneRijeci = ekspertiza.rows.map((red) => red.naziv);
 
   return profil;
+}
+
+// Dohvaća hash lozinke korisnika radi provjere trenutne lozinke
+async function findPasswordHashById(userId) {
+  const rezultat = await db.query(
+    `
+      SELECT password_hash
+      FROM users
+      WHERE user_id = $1
+    `,
+    [userId],
+  );
+
+  return rezultat.rows[0]?.password_hash || null;
 }
 
 // Ažurira osnovne podatke profila i područja ekspertize
@@ -542,4 +559,5 @@ module.exports = {
   getConferenceRole,
   findProfileById,
   updateProfile,
+  findPasswordHashById,
 };

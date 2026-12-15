@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+  <meta charset="UTF-8">
+  <title>KonfTrack - Pozivanje recenzenata</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body>
+  <header>
+    <h1>KonfTrack</h1>
+    <nav>
+      <a href="/">Početna</a>
+      <a href="/moje-konferencije">Moje konferencije</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Pozivanje recenzenata</h2>
+
+      <p>
+        Konferencija:
+        <strong><%= konferencija.naziv %></strong>
+      </p>
+
+      <p>
+        Unesite e-mail adresu osobe koju želite pozvati
+        kao recenzenta.
+      </p>
+
+      <% if (uspjeh) { %>
+        <p style="color: green;">
+          Poziv je uspješno poslan!
+        </p>
+      <% } %>
+
+      <% if (greska) { %>
+        <p style="color: red;">
+          <%= greska %>
+        </p>
+      <% } %>
+
+      <form
+        method="POST"
+        action="/konferencije/<%= konferencija.conference_id %>/pozivi"
+      >
+        <div>
+          <label for="ime">Ime i prezime (neobavezno):</label>
+          <input
+            type="text"
+            id="ime"
+            name="ime"
+            maxlength="100"
+          >
+        </div>
+
+        <div>
+          <label for="email">E-mail adresa:</label>
+          <input
+            type="email"
+            id="email"
+            name="email"
+            required
+            maxlength="255"
+          >
+        </div>
+
+        <button type="submit">
+          Pošalji poziv
+        </button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Poslani pozivi</h2>
+
+      <% if (pozivi.length === 0) { %>
+        <p>Još nema poslanih poziva.</p>
+      <% } else { %>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Ime</th>
+              <th>E-mail</th>
+              <th>Datum slanja</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <% pozivi.forEach(poziv => { %>
+              <tr>
+                <td><%= poziv.ime || "-" %></td>
+
+                <td><%= poziv.email %></td>
+
+                <td>
+                  <%= new Date(poziv.created_at)
+                    .toLocaleString("hr-HR") %>
+                </td>
+
+                <td>
+                  <% if (poziv.status === "poslana") { %>
+                    <span>Čeka odgovor</span>
+                  <% } else if (poziv.status === "prihvaćena") { %>
+                    <span>Prihvaćena</span>
+                  <% } else { %>
+                    <span>Odbijena</span>
+                  <% } %>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+
+      <% } %>
+    </section>
+  </main>
+</body>
+</html>
