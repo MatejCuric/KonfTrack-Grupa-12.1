@@ -9,5 +9,6 @@ router.use(require("./paper.controller"));
 router.use(require("./user.controller"));
 router.use(require("./admin.controller"));
 router.use(require("./reviewer-invitation.controller"));
+router.use(require("./review.controller"));
 
 module.exports = router;

@@ -27,9 +27,5 @@ router.get("/moje-konferencije", requireAuth, async (req, res) => {
   }
 });
 
-// Prikaz korisnikovih recenzija
-router.get("/moje-recenzije", requireAuth, (req, res) => {
-  res.render("moje-recenzije");
-});
 
 module.exports = router;
