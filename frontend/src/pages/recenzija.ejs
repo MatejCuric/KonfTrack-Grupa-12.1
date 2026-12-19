@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+  <script src="/js/script.js" defer></script>
+  <meta charset="UTF-8">
+  <title>KonfTrack - Recenzija rada</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header>
+    <h1>KonfTrack</h1>
+    <nav>
+      <a href="/">Početna</a>
+      <a href="/moje-recenzije">Moje recenzije</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="card">
+      <h2>Recenzija rada</h2>
+
+      <h3><%= dodjela.naslov %></h3>
+      <p><strong>Tema:</strong> <%=dodjela.tema%></p>
+      <p><strong>Rok za recenziju:</strong> <%= new Date(dodjela.rok).toLocaleString("hr-HR") %></p>
+      <p><strong>Sažetak:</strong></p>
+      <p><%= dodjela.sazetak%></p>
+
+      <% if (!dodjela.mozePredati){%>
+        <p>Recenziju na ovaj rad nije moguće predati (stanje: <%= dodjela.stanjeRecenzije %>).</p>
+      <%} else {%>
+        <form method="POST" action="/recenzija/<%=dodjela.assignmentId%>">
+
+            <label for="ocjena">Ocjena</label>
+            <select id="ocjena" name="ocjena" required>
+                <option value="">-- odaberite --</option>
+                <% for(let i =3; i>=-3; i--){%>
+                    <%let oznaka =i; %>
+                    <% if(i>0) {oznaka= "+" + i;} %>
+                    <% if(vrijednosti.ocjena == i) {%>
+                        <option value="<%= i %>" selected><%= oznaka %></option>
+                    <% }else{ %> 
+                        <option value="<%= i %>"><%= oznaka %></option>
+                    <%}%>
+                <%}%>
+            </select>
+            <% if (greske.ocjena) { %>
+                <p class="greska"><%=greske.ocjena%></p>
+            <%}%>
+
+
+
+            <label for="strucnost">Vaša stručnost za temu rada</label>
+            <select id="strucnost" name="strucnost" required>
+                <option value="">-- odaberite --</option>
+                <% for(let i =1; i<=5; i++){%>
+                    <% if(vrijednosti.strucnost == i) {%>
+                        <option value="<%= i %>" selected><%= i %></option>
+                    <% }else{ %> 
+                        <option value="<%= i %>"><%= i %></option>
+                    <%}%>
+                <%}%>
+            </select>
+            <% if (greske.strucnost) { %>
+                <p class="greska"><%=greske.strucnost%></p>
+            <%}%>
+
+
+            <% 
+              let komentarAutorima =""; 
+              if(vrijednosti.komentarAutorima){
+                  komentarAutorima=vrijednosti.komentarAutorima;
+              }
+              let povjerljivKomentar =""; 
+              if(vrijednosti.povjerljivKomentar){
+                  povjerljivKomentar=vrijednosti.povjerljivKomentar;
+              }
+            %>
+
+            <label for="komentarAutorima">Komentar za autore</label>
+            <textarea id="komentarAutorima" name="komentarAutorima" required maxlength="5000" rows="8"><%= komentarAutorima%></textarea>
+            <% if (greske.komentarAutorima) { %>
+                <p class="greska"><%=greske.komentarAutorima%></p>
+            <%}%>
+
+
+            <label for="povjerljivKomentar">Povjerljivi komentar (vidi samo programski odbor)</label>
+            <textarea id="povjerljivKomentar" name="povjerljivKomentar" maxlength="5000" rows="5"><%= povjerljivKomentar%></textarea>
+            <% if (greske.povjerljivKomentar) { %>
+                <p class="greska"><%=greske.povjerljivKomentar%></p>
+            <%}%>
+
+            <p>Nakon predaje recenzija se više ne može mijenjati.</p>
+            <button type="submit">Predaj recenziju</button>
+        </form>
+      <%}%>
+      
+    </div>
+  </main>
+</body>
+</html>
