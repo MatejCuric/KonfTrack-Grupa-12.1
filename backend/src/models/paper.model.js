@@ -33,7 +33,7 @@ async function spremiRad(podatci, userId) {
       [rad.paper_id, userId, 1, true, true]
     );
 
-    // 3. Stvaranje zapisa prve verzije bez PDF datoteke
+    // 3. Stvaranje zapisa prve verzije
     await client.query(
       `INSERT INTO paper_version
         (paper_id, tip, redniBrojRunde, datoteka, internNaziv)
@@ -42,7 +42,7 @@ async function spremiRad(podatci, userId) {
         rad.paper_id,
         "prva",
         1,
-        null,
+        podatci.putanjaPdf || null, // putanja do PDF datoteke u Supabase Storage
         `rad-${rad.paper_id}-prva.pdf`,
       ]
     );
@@ -65,7 +65,11 @@ async function dohvatiRadoveKorisnika(userId) {
        p.paper_id,
        p.naslov,
        p.stanje,
-       t.naziv AS kategorija
+       t.naziv AS kategorija,
+       EXISTS (
+         SELECT 1 FROM paper_version pv
+         WHERE pv.paper_id = p.paper_id AND pv.datoteka IS NOT NULL
+       ) AS "imaPdf" 
      FROM paper p
      JOIN paper_author pa ON pa.paper_id = p.paper_id
      JOIN topic t ON t.topic_id = p.topic_id
@@ -77,7 +81,29 @@ async function dohvatiRadoveKorisnika(userId) {
   return rezultat.rows;
 }
 
+async function dohvatiPdfAkoSmije(paperId, userId) {
+  const { rows } = await db.query(`
+    SELECT pv.datoteka
+    FROM paper_version pv
+    JOIN paper p      ON p.paper_id = pv.paper_id
+    JOIN topic t      ON t.topic_id = p.topic_id
+    JOIN conference c ON c.conference_id = t.conference_id
+    WHERE pv.paper_id = $1
+      AND pv.datoteka IS NOT NULL
+      AND (
+        EXISTS (SELECT 1 FROM paper_author pa
+                WHERE pa.paper_id = p.paper_id AND pa.user_id = $2)
+        OR EXISTS (SELECT 1 FROM review_assignment ra
+                   WHERE ra.paper_id = p.paper_id AND ra.reviewer_id = $2)
+        OR c.predsjednik_id = $2
+      )
+    ORDER BY pv.datum DESC
+    LIMIT 1`, [paperId, userId]);
+  return rows[0]?.datoteka || null;
+}
+
 module.exports = {
   spremiRad,
-  dohvatiRadoveKorisnika
+  dohvatiRadoveKorisnika,
+  dohvatiPdfAkoSmije
 };

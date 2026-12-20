@@ -23,13 +23,14 @@ async function validacijaRada(podatci,pdf){
 }
 
 
-async function spremiRad(podatci,userId) {
+async function spremiRad(podatci,userId, putanjaPdf) {
     return await paperModel.spremiRad({
         tema: podatci.tema,
         naslov: podatci.naslov,
         sazetak: podatci.sazetak,
         kljucneRijeci: podatci.kljucneRijeci,
-         stanje: podatci.akcija === "nacrt" ? "nacrt" : "predan",
+        stanje: podatci.akcija === "nacrt" ? "nacrt" : "predan",
+        putanjaPdf
     }, userId);
 }
 
@@ -38,9 +39,14 @@ async function dohvatiRadoveKorisnika(userId) {
   return await paperModel.dohvatiRadoveKorisnika(userId);
 }
 
+async function dohvatiPdfAkoSmije(paperId, userId) {
+  return await paperModel.dohvatiPdfAkoSmije(paperId, userId);
+}
+
 
 module.exports={
     validacijaRada,
     spremiRad,
-    dohvatiRadoveKorisnika
+    dohvatiRadoveKorisnika,
+    dohvatiPdfAkoSmije
 };

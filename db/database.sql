@@ -125,6 +125,10 @@ CREATE TABLE invitation (
     ime             VARCHAR(100),
     uloga           VARCHAR(50) NOT NULL,
     status          VARCHAR(20) NOT NULL DEFAULT 'poslana',
+    token_hash      varchar(64) UNIQUE,
+    expires_at      TIMESTAMP,
+    created_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    responded_at    TIMESTAMP,
     CONSTRAINT chk_invitation_status CHECK (status IN ('poslana', 'prihvaćena', 'odbijena'))
 );
 
