@@ -1,7 +1,7 @@
 const paperModel = require("../models/paper.model");
 const conferenceModel = require("../models/conference.model");
 
-async function validacijaRada(podatci,pdf){
+async function validacijaRada(podatci,pdf, imaPostojeciPdf = false){
     const greske ={};
 
     if(!podatci.naslov || !podatci.naslov.trim()){
@@ -16,10 +16,32 @@ async function validacijaRada(podatci,pdf){
         greske.konferencija="Odabrana konferencija ne postoji";
     }
 
-    if(!pdf){
+    if(!pdf && !imaPostojeciPdf){
         greske.pdf = "Potrebno je priložiti PDF dokument"
     }
     return greske;
+}
+
+async function azurirajNacrt(paperId, podatci, putanjaPdf) {
+  return await paperModel.azurirajNacrt(paperId, {
+    tema: podatci.tema,
+    naslov: podatci.naslov,
+    sazetak: podatci.sazetak,
+    kljucneRijeci: podatci.kljucneRijeci,
+    stanje: podatci.akcija === "nacrt" ? "nacrt" : "predan",
+    putanjaPdf,
+  });
+}
+
+async function azurirajNacrt(paperId, podatci, putanjaPdf) {
+  return await paperModel.azurirajNacrt(paperId, {
+    tema: podatci.tema,
+    naslov: podatci.naslov,
+    sazetak: podatci.sazetak,
+    kljucneRijeci: podatci.kljucneRijeci,
+    stanje: podatci.akcija === "nacrt" ? "nacrt" : "predan",
+    putanjaPdf,
+  });
 }
 
 
@@ -38,9 +60,20 @@ async function dohvatiRadoveKorisnika(userId) {
   return await paperModel.dohvatiRadoveKorisnika(userId);
 }
 
+async function dohvatiRadZaUredivanje(paperId, userId) {
+  return await paperModel.dohvatiRadZaUredivanje(paperId, userId);
+}
 
-module.exports={
-    validacijaRada,
-    spremiRad,
-    dohvatiRadoveKorisnika
+async function dohvatiPdfAkoSmije(paperId, userId) {
+  return await paperModel.dohvatiPdfAkoSmije(paperId, userId);
+}
+
+
+module.exports = {
+  validacijaRada,
+  spremiRad,
+  azurirajNacrt,
+  dohvatiRadoveKorisnika,
+  dohvatiRadZaUredivanje,
+  dohvatiPdfAkoSmije,
 };
