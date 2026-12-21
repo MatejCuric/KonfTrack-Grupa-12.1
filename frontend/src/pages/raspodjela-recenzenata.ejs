@@ -1,0 +1,155 @@
+<%
+  // Oznaka interesa: tekst i CSS klasa (klase već postoje u style.css)
+  const oznakeInteresa = {
+    'želim recenzirati': ['Želim recenzirati', 'aktivan'],
+    'mogu recenzirati': ['Mogu recenzirati', 'u-obradi'],
+    'ne želim recenzirati': ['Ne želim recenzirati', ''],
+    'sukob interesa': ['Sukob interesa', 'odbijen']
+  };
+-%>
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+  <script src="/scripts/script.js" defer></script>
+  <script src="/scripts/raspodjela-recenzenata.js" defer></script>
+  <meta charset="UTF-8">
+  <title>KonfTrack - Raspodjela recenzenata</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header>
+    <h1>KonfTrack</h1>
+    <nav>
+      <a href="/">Početna</a>
+      <a href="/moje-konferencije">Moje konferencije</a>
+      <a href="/konferencije/<%= konferencija.conference_id %>">Konferencija</a>
+    </nav>
+  </header>
+
+  <main>
+    <% if (poruka) { %>
+      <section class="card" style="border-color: green;">
+        <p style="color: green; font-weight: bold; margin-bottom: 0;"><%= poruka %></p>
+      </section>
+    <% } %>
+
+    <% if (greska) { %>
+      <section class="card" style="border-color: red;">
+        <p style="color: red; font-weight: bold; margin-bottom: 0;"><%= greska %></p>
+      </section>
+    <% } %>
+
+    <section class="card">
+      <h2>Interesi i raspodjela recenzenata</h2>
+      <p><strong>Konferencija:</strong> <%= konferencija.naziv %></p>
+      <p>
+        Predanih radova: <strong><%= radovi.length %></strong>,
+        prihvaćenih recenzenata: <strong><%= recenzenti.length %></strong>
+      </p>
+
+      <% if (!rokIstekao) { %>
+        <p style="color: red; font-weight: bold;">
+          Rok za predaju još nije istekao, pa recenzenti još ne mogu iskazivati interes.
+        </p>
+      <% } %>
+
+      <% if (!orcidDostupan) { %>
+        <p style="color: red;">
+          ORCID provjera koautorstva trenutno nije dostupna; prikazani su ostali sukobi interesa.
+        </p>
+      <% } %>
+
+      <p style="margin-bottom: 0;">
+        Sustav je predložio do tri recenzenta po radu prema iskazanom interesu i ravnomjernom opterećenju.
+        Prijedlog možete promijeniti prije potvrde. Recenzenti u sukobu interesa ne mogu se odabrati.
+      </p>
+    </section>
+
+    <% if (recenzenti.length > 0) { %>
+      <section class="card">
+        <h2>Opterećenje recenzenata</h2>
+        <table>
+          <tr><th>Recenzent</th><th>Broj radova (uz trenutni odabir)</th></tr>
+          <% recenzenti.forEach(recenzent => { %>
+            <tr>
+              <td><%= recenzent.ime %></td>
+              <td><span class="opterecenje" data-recenzent="<%= recenzent.user_id %>" data-postojece="<%= recenzent.postojece %>"><%= recenzent.postojece %></span></td>
+            </tr>
+          <% }); %>
+        </table>
+      </section>
+    <% } %>
+
+    <% if (radovi.length === 0 || recenzenti.length === 0) { %>
+      <section class="card">
+        <p style="margin-bottom: 0;">
+          <%= radovi.length === 0 ? 'Na konferenciji još nema predanih radova.' : 'Na konferenciji još nema prihvaćenih recenzenata.' %>
+        </p>
+      </section>
+    <% } else { %>
+      <form action="/konferencije/<%= konferencija.conference_id %>/raspodjela" method="POST" id="forma-raspodjela">
+        <% radovi.forEach(rad => { %>
+          <section class="card rad" data-rad="<%= rad.paper_id %>">
+            <h3><%= rad.naslov %></h3>
+            <p><strong>Tema:</strong> <%= rad.tema %></p>
+            <p><strong>Autori:</strong> <%= rad.autori.join(', ') || '-' %></p>
+            <p>
+              <strong>Odabrano recenzenata:</strong>
+              <span class="broj-odabranih">0</span> / 3
+            </p>
+
+            <table>
+              <tr>
+                <th>Recenzent</th>
+                <th>Interes</th>
+                <th>Sukob interesa</th>
+                <th>Dodijeli</th>
+              </tr>
+              <% rad.recenzenti.forEach(recenzent => {
+                   const [tekst, klasa] = oznakeInteresa[recenzent.interes] || ['Nije iskazan', ''];
+                   const uSukobu = recenzent.sukobi.length > 0;
+              %>
+                <tr>
+                  <td><%= recenzent.ime %></td>
+                  <td><span class="znak <%= klasa %>"><%= tekst %></span></td>
+                  <td>
+                    <% if (uSukobu) { %>
+                      <ul style="padding-left: 18px; margin: 0; color: red;">
+                        <% recenzent.sukobi.forEach(razlog => { %><li><%= razlog %></li><% }); %>
+                      </ul>
+                    <% } else { %>
+                      -
+                    <% } %>
+                  </td>
+                  <td>
+                    <% if (recenzent.dodijeljen) { %>
+                      <label style="font-weight: normal;">
+                        <input type="checkbox" class="odabir" data-recenzent="<%= recenzent.user_id %>" checked disabled>
+                        Već dodijeljen
+                      </label>
+                    <% } else if (uSukobu) { %>
+                      <input type="checkbox" disabled title="Recenzent je u sukobu interesa">
+                    <% } else { %>
+                      <label style="font-weight: normal;">
+                        <input type="checkbox" class="odabir nova" name="dodjela-<%= rad.paper_id %>"
+                          value="<%= recenzent.user_id %>" data-recenzent="<%= recenzent.user_id %>"
+                          <%= recenzent.predlozen ? 'checked' : '' %>>
+                        <%= recenzent.predlozen ? 'Predložen' : '' %>
+                      </label>
+                    <% } %>
+                  </td>
+                </tr>
+              <% }); %>
+            </table>
+          </section>
+        <% }); %>
+
+        <section class="card">
+          <p id="greske-klijent" style="color: red; font-weight: bold;" hidden></p>
+          <button type="submit">Potvrdi raspodjelu</button>
+        </section>
+      </form>
+    <% } %>
+  </main>
+</body>
+</html>

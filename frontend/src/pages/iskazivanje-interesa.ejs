@@ -1,0 +1,101 @@
+<%
+  function datum(d) {
+    return d ? new Date(d).toLocaleDateString('hr-HR') : '-';
+  }
+-%>
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+  <script src="/scripts/script.js" defer></script>
+  <meta charset="UTF-8">
+  <title>KonfTrack - Iskazivanje interesa</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header>
+    <h1>KonfTrack</h1>
+    <nav>
+      <a href="/">Početna</a>
+      <a href="/moji-radovi">Moji radovi</a>
+      <a href="/moje-konferencije">Moje konferencije</a>
+      <a href="/moje-recenzije">Recenzije</a>
+      <a href="/profil">Moj profil</a>
+    </nav>
+  </header>
+
+  <main>
+    <% if (poruka) { %>
+      <section class="card" style="border-color: green;">
+        <p style="color: green; font-weight: bold; margin-bottom: 0;"><%= poruka %></p>
+      </section>
+    <% } %>
+
+    <% if (greska) { %>
+      <section class="card" style="border-color: red;">
+        <p style="color: red; font-weight: bold; margin-bottom: 0;"><%= greska %></p>
+      </section>
+    <% } %>
+
+    <section class="card">
+      <h2>Iskazivanje interesa za radove</h2>
+      <p style="margin-bottom: 0;">
+        Za svaki predani rad odaberite koliko ga želite recenzirati.
+        Radovi su vidljivi tek nakon isteka roka za predaju, a identitet autora nije prikazan.
+      </p>
+    </section>
+
+    <% if (konferencije.length === 0) { %>
+      <section class="card">
+        <p style="margin-bottom: 0;">Niste prihvaćeni recenzent ni na jednoj konferenciji.</p>
+      </section>
+    <% } %>
+
+    <% konferencije.forEach(konferencija => { %>
+      <section class="card">
+        <h2><%= konferencija.naziv %></h2>
+
+        <% if (!konferencija.rokIstekao) { %>
+          <p style="margin-bottom: 0;">
+            Radovi će biti dostupni nakon isteka roka za predaju
+            (<strong><%= datum(konferencija.rokPredaja) %></strong>).
+          </p>
+
+        <% } else if (konferencija.radovi.length === 0) { %>
+          <p style="margin-bottom: 0;">Na ovoj konferenciji nema radova za koje možete iskazati interes.</p>
+
+        <% } else { %>
+          <form action="/iskazivanje-interesa/<%= konferencija.conference_id %>" method="POST">
+            <% konferencija.radovi.forEach(rad => { %>
+              <fieldset style="border: 1px solid lightgray; border-radius: 6px; padding: 16px;">
+                <legend style="font-weight: bold; padding: 0 6px;"><%= rad.naslov %></legend>
+
+                <% if (rad.dodijeljen) { %>
+                  <p><span class="znak aktivan">Dodijeljen vam je na recenziju</span></p>
+                <% } %>
+
+                <p><strong>Tema:</strong> <%= rad.tema %></p>
+                <% if (rad.kljucneRijeci) { %>
+                  <p><strong>Ključne riječi:</strong> <%= rad.kljucneRijeci %></p>
+                <% } %>
+                <p><strong>Sažetak:</strong> <%= rad.sazetak %></p>
+
+                <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+                  <% opcije.forEach(opcija => { %>
+                    <label style="font-weight: normal;">
+                      <input type="radio" name="interes-<%= rad.paper_id %>" value="<%= opcija %>"
+                        <%= rad.interes === opcija ? 'checked' : '' %>>
+                      <%= opcija.charAt(0).toUpperCase() + opcija.slice(1) %>
+                    </label>
+                  <% }); %>
+                </div>
+              </fieldset>
+            <% }); %>
+
+            <div><button type="submit">Spremi interese</button></div>
+          </form>
+        <% } %>
+      </section>
+    <% }); %>
+  </main>
+</body>
+</html>

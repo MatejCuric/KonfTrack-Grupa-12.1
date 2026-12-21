@@ -34,7 +34,7 @@
 
 <div class="form-group">
   <label for="opis">Opis:</label>
-  <textarea id="opis" name="opis" required><%= vrijednosti.opis || '' %></textarea>
+  <textarea id="opis" name="opis"><%= vrijednosti.opis || '' %></textarea>
   <% if (greske.opis) { %><small style="color: red;"><%= greske.opis %></small><% } %>
 </div>
 
