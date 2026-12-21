@@ -26,6 +26,7 @@
                 <th>Naslov rada</th>
                 <th>Tema</th>
                 <th>Status</th>
+                <th>PDF</th>
                 <th>Izmjena</th>
               </tr>
             </thead>
@@ -41,6 +42,16 @@
                     <span class="znak u-obradi">
                       <%= rad.stanje %>
                     </span>
+                  </td>
+
+                  <td>
+                    <% if (rad.imaPdf) { %>
+                      <a href="/radovi/<%= rad.paper_id %>/pdf" target="_blank" class="btn">
+                        Preuzmi
+                      </a>
+                    <% } else { %>
+                      <span>Nema</span>
+                    <% } %>
                   </td>
 
                   <td>

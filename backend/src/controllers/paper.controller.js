@@ -6,8 +6,8 @@ const multer = require("multer");
  
 const paperService = require("../services/paper.service");
 const conferenceService = require("../services/conference.service");
-const storageService = require("../services/storage.service"); // NOVO
- 
+const storageService = require("../services/storage.service");
+
 const { requireAuth } = require("../middleware/auth.middleware");
  
 // Omogućujemo backendu primanje PDF datoteke koju šalje EJS obrazac

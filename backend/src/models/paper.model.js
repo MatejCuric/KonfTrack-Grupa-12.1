@@ -34,7 +34,7 @@ async function spremiRad(podatci, userId) {
       [rad.paper_id, userId, 1, true, true]
     );
 
-    // 3. Stvaranje zapisa prve verzije bez PDF datoteke
+    // 3. Stvaranje zapisa prve verzije
     await client.query(
       `INSERT INTO paper_version
         (paper_id, tip, redniBrojRunde, datoteka, internNaziv)
@@ -43,7 +43,7 @@ async function spremiRad(podatci, userId) {
         rad.paper_id,
         "prva",
         1,
-        null,
+        podatci.putanjaPdf || null, // putanja do PDF datoteke u Supabase Storage
         `rad-${rad.paper_id}-prva.pdf`,
       ]
     );
@@ -66,7 +66,11 @@ async function dohvatiRadoveKorisnika(userId) {
        p.paper_id,
        p.naslov,
        p.stanje,
-       t.naziv AS kategorija
+       t.naziv AS kategorija,
+       EXISTS (
+         SELECT 1 FROM paper_version pv
+         WHERE pv.paper_id = p.paper_id AND pv.datoteka IS NOT NULL
+       ) AS "imaPdf" 
      FROM paper p
      JOIN paper_author pa ON pa.paper_id = p.paper_id
      JOIN topic t ON t.topic_id = p.topic_id

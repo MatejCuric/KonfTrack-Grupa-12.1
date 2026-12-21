@@ -45,13 +45,14 @@ async function azurirajNacrt(paperId, podatci, putanjaPdf) {
 }
 
 
-async function spremiRad(podatci,userId) {
+async function spremiRad(podatci,userId, putanjaPdf) {
     return await paperModel.spremiRad({
         tema: podatci.tema,
         naslov: podatci.naslov,
         sazetak: podatci.sazetak,
         kljucneRijeci: podatci.kljucneRijeci,
-         stanje: podatci.akcija === "nacrt" ? "nacrt" : "predan",
+        stanje: podatci.akcija === "nacrt" ? "nacrt" : "predan",
+        putanjaPdf
     }, userId);
 }
 
