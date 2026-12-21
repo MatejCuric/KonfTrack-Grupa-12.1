@@ -58,6 +58,23 @@
                     <a href="/uredi-rad/<%= rad.paper_id %>" class="btn">
                       Uredi
                     </a>
+                    <% if (rad.imaPdf) { %>
+                      <a href="/radovi/<%= rad.paper_id %>/pdf" target="_blank" class="btn">
+                        Preuzmi
+                      </a>
+                    <% } else { %>
+                      <span>Nema</span>
+                    <% } %>
+                  </td>
+
+                  <td>
+                    <% if (rad.stanje === "nacrt") { %>
+                      <a href="/uredi-rad/<%= rad.paper_id %>" class="btn">
+                        Uredi
+                      </a>
+                    <% } else { %>
+                      <span>-</span>
+                    <% } %>
                   </td>
                 </tr>
               <% }); %>

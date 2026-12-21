@@ -36,9 +36,9 @@ async function deletePdf(path) {
 }
 
 // Kratkotrajni link za preuzimanje. Prije poziva provjeri ovlasti!
-async function getSignedUrl(path, expiresIn = 60) {
+async function getSignedUrl(path, nazivpreuzimanja= "rad.pdf", expiresIn = 60) {
   const { data, error } = await bucket().createSignedUrl(path, expiresIn, {
-    download: 'rad.pdf', // neutralan naziv pri preuzimanju
+    download: nazivpreuzimanja, // neutralan naziv pri preuzimanju
   });
   if (error) throw new Error(`Link nije kreiran: ${error.message}`);
 
