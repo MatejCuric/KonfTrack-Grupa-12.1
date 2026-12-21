@@ -5,6 +5,7 @@ const multer = require("multer");
 
 const paperService = require("../services/paper.service");
 const conferenceService = require("../services/conference.service");
+const storageService = require("../services/storage.service");
 
 const { requireAuth } = require("../middleware/auth.middleware");
 
@@ -31,6 +32,22 @@ router.get("/moji-radovi", async (req, res) => {
   } catch (err) {
     console.error("Greška pri dohvaćanju radova:", err);
     res.status(500).send("Greška pri dohvaćanju radova.");
+  }
+});
+
+router.get("/radovi/:id/pdf", requireAuth, async (req, res) => {
+  try {
+    const putanja = await paperService.dohvatiPdfAkoSmije(
+      Number(req.params.id), req.user.user_id
+    );
+    // Isti odgovor za "nema" i "ne smiješ", da se ne otkrije postoji li rad
+    if (!putanja) return res.status(404).send("Dokument nije dostupan.");
+
+    const url = await storageService.getSignedUrl(putanja);
+    res.redirect(url);
+  } catch (error) {
+    console.error("Greška pri preuzimanju PDF-a:", error);
+    res.status(500).send("Greška pri preuzimanju dokumenta.");
   }
 });
 
@@ -189,6 +206,8 @@ const primanjePdf = (req, res, next) => {
 };
 
 router.post("/spremi-rad", requireAuth, primanjePdf, async (req, res) => {
+  let putanjaPdf = null;
+
   try {
     const podatci = req.body;
     const pdf = req.file;
@@ -203,9 +222,15 @@ router.post("/spremi-rad", requireAuth, primanjePdf, async (req, res) => {
       return res.status(400).send("Nepoznata akcija obrasca");
     }
 
+     // Upload tek nakon validacije, da ne spremamo neispravne datoteke
+    if (pdf) {
+      putanjaPdf = await storageService.uploadPdf(pdf.buffer);
+    }
+
     const spremljeniRad = await paperService.spremiRad(
       podatci,
       req.user.user_id,
+      putanjaPdf
     );
 
     req.session.poruka =
@@ -216,6 +241,15 @@ router.post("/spremi-rad", requireAuth, primanjePdf, async (req, res) => {
     return res.redirect("/");
   } catch (error) {
     console.error("Greška pri obradi rada:", error);
+
+    if (putanjaPdf) {
+      try {
+        await storageService.deletePdf(putanjaPdf);
+      } catch (brisanjeGreska) {
+        console.error("Nije obrisan PDF:", putanjaPdf, brisanjeGreska);
+      }
+    }
+    
     return res.status(500).send("Došlo je do greške pri obradi rada");
   }
 });
