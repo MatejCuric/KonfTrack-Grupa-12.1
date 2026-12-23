@@ -81,9 +81,62 @@ async function dohvatiKonferencijePredsjednika(predsjednikId) {
   });
 }
 
+function pripremiZahtjev(body = {}) {
+  const teme = [];
+
+  for (const unos of [body.teme].flat()) {
+    const tema = unos?.trim();
+
+
+    if (tema && !teme.some((t) => t.toLowerCase() === tema.toLowerCase())) {
+      teme.push(tema);
+    }
+  }
+
+  return {
+    naziv: body.naziv?.trim(),
+    opis:body.opis?.trim(),
+    mjesto: body.mjesto?.trim(),
+    pocetak: body.pocetak,
+    zavrsetak: body.zavrsetak,
+    vremZona: body.vremZona,
+    rokPredaja: body.rokPredaja,
+    rokRecenzija: body.rokRecenzija,
+    rokObavijest: body.rokObavijest,
+    rokKonacna: body.rokKonacna,
+    teme,
+  };
+}
+
+async function posaljiZahtjev(body, podositeljId) {
+  const vrijednosti = pripremiZahtjev(body);
+  const greske = {}
+
+  const obveznaPolja = [
+    "naziv", "mjesto", "pocetak", "zavrsetak",
+    "vremZona", "rokPredaja", "rokRecenzija",
+    "rokObavijest", "rokKonacna",
+  ];
+
+  if (obveznaPolja.some((polje) => !vrijednosti[polje])) {
+    greske.obvezna = "Ispunite sva obvezna polja.";
+  }
+
+  if (vrijednosti.zavrsetak < vrijednosti.pocetak) {
+    greske.zavrsetak = "Završetak ne smije biti prije početka.";
+  }
+
+  if (vrijednosti.teme.length === 0) {
+    greske.teme = "Unesite barem jednu temu."
+  }
+
+  return {vrijednosti, greske};
+}
+
 module.exports = {
   dohvatiSveKonferencije,
   dohvatiKonferencijuPoId,
   dohvatiOtvoreneKonferencije,
   dohvatiKonferencijePredsjednika,
+  posaljiZahtjev,
 };
